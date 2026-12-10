@@ -1,4 +1,10 @@
-import { BadRequestException, HttpException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { MoreThan, Repository } from 'typeorm';
 import { UserRole } from '../../../common/constants';
@@ -6,6 +12,7 @@ import { AuthUser } from '../../../common/interfaces/jwt-payload.interface';
 import { NAKSHATRA_SPAN } from '../../astrology/constants';
 import { signOf } from '../../astrology/engine/chart.utils';
 import { grahaState } from '../../astrology/engine/ephemeris.engine';
+import { zoneFromLongitude } from '../../astrology/engine/time.utils';
 import { AstrologyProfilesService } from '../../astrology/services/astrology-profiles.service';
 import { PlacesService } from '../../astrology/services/places.service';
 import { NEAREST_PLACE_MAX_DEGREES, REPEAT_QUESTION_HOURS } from '../constants';
@@ -27,12 +34,6 @@ interface ResolvedPlace {
   source: 'device' | 'profile';
 }
 
-/** A fixed-offset zone from the longitude, for points far from any known place (at sea). */
-const zoneFromLongitude = (lon: number) => {
-  const h = Math.round(lon / 15);
-  return h === 0 ? 'Etc/GMT' : `Etc/GMT${h > 0 ? '-' : '+'}${Math.abs(h)}`;
-};
-
 /** Asking a question (stamping the moment and place) and reading back past ones. */
 @Injectable()
 export class PrashnaQuestionsService {
@@ -47,7 +48,9 @@ export class PrashnaQuestionsService {
   async ask(user: AuthUser, dto: AskPrashnaDto): Promise<PrashnaAnswer> {
     const askedAt = new Date();
     if (dto.number !== undefined && dto.firstLetter !== undefined) {
-      throw new BadRequestException('Give either a number or a first letter for the lagna, not both.');
+      throw new BadRequestException(
+        'Give either a number or a first letter for the lagna, not both.',
+      );
     }
     const category = this.catalog.category(dto.categoryId);
     this.catalog.assertAllowed(dto.question);
@@ -56,7 +59,12 @@ export class PrashnaQuestionsService {
     const natal = await this.natalContext(user);
 
     const reading = await this.reader.read(
-      { utcMs: askedAt.getTime(), latitude: place.latitude, longitude: place.longitude, timeZone: place.timezone },
+      {
+        utcMs: askedAt.getTime(),
+        latitude: place.latitude,
+        longitude: place.longitude,
+        timeZone: place.timezone,
+      },
       category,
       natal,
       { aroodhaSign: dto.aroodhaSign, ashtamangala: dto.ashtamangala },
@@ -92,7 +100,8 @@ export class PrashnaQuestionsService {
 
   async findOne(user: AuthUser, id: string): Promise<PrashnaAnswer> {
     const q = await this.questions.findOne({ where: { id } });
-    const allowed = q && (q.userId === user.id || user.role === UserRole.ADMIN || user.role === UserRole.EXPERT);
+    const allowed =
+      q && (q.userId === user.id || user.role === UserRole.ADMIN || user.role === UserRole.EXPERT);
     if (!allowed) throw new NotFoundException('Question not found');
     return this.toAnswer(q);
   }
@@ -128,7 +137,11 @@ export class PrashnaQuestionsService {
   /** Device location first (named after the nearest known place); else the first profile's city. */
   private async resolvePlace(user: AuthUser, dto: AskPrashnaDto): Promise<ResolvedPlace> {
     if (dto.latitude !== undefined && dto.longitude !== undefined) {
-      const near = await this.places.nearest(dto.latitude, dto.longitude, NEAREST_PLACE_MAX_DEGREES);
+      const near = await this.places.nearest(
+        dto.latitude,
+        dto.longitude,
+        NEAREST_PLACE_MAX_DEGREES,
+      );
       return {
         latitude: dto.latitude,
         longitude: dto.longitude,
@@ -171,7 +184,11 @@ export class PrashnaQuestionsService {
       weekCheck: reading.weekCheck ?? null,
       ashtamangala: reading.ashtamangala ?? null,
       horaVisitor: reading.horaVisitor ?? null,
-      chart: { ...reading.chart, lagnaSource: reading.chart.lagnaSource ?? 'time', lagnaInput: reading.chart.lagnaInput ?? null },
+      chart: {
+        ...reading.chart,
+        lagnaSource: reading.chart.lagnaSource ?? 'time',
+        lagnaInput: reading.chart.lagnaInput ?? null,
+      },
     };
   }
 }

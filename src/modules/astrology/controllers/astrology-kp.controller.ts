@@ -16,6 +16,6 @@ export class AstrologyKpController {
       'KP Ruling Planets at a place and moment, with the coming days and lagna times they point to',
   })
   rulingPlanets(@Query() query: KpRulingQueryDto) {
-    return this.ruling.at(query.placeId, query.at);
+    return this.ruling.at(query);
   }
 }

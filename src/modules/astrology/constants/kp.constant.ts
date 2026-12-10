@@ -35,4 +35,6 @@ export const KP_RULING = {
   lagnaHorizonHours: 24,
   lagnaStepMinutes: 1,
   maxLagnaWindows: 12,
+  /** A device location is named after the nearest known place within this many degrees. */
+  nearestPlaceDegrees: 1.5,
 } as const;

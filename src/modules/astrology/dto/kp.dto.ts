@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsOptional, Matches } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsIn, IsLatitude, IsLongitude, IsOptional, Matches, ValidateIf } from 'class-validator';
 import { KP_HOUSE_GROUPS } from '../knowledge/kp-house-groups.data';
 
 const MATTERS = KP_HOUSE_GROUPS.map((g) => g.matter);
@@ -18,6 +19,21 @@ export class KpRulingQueryDto {
   @IsOptional()
   @Matches(/^\d{1,10}$/, { message: 'placeId must be a GeoNames id' })
   placeId?: string;
+
+  @ApiPropertyOptional({
+    example: 26.9124,
+    description: 'Device location; wins over placeId. Send it with longitude.',
+  })
+  @ValidateIf((o: KpRulingQueryDto) => o.longitude !== undefined)
+  @Type(() => Number)
+  @IsLatitude()
+  latitude?: number;
+
+  @ApiPropertyOptional({ example: 75.7873 })
+  @ValidateIf((o: KpRulingQueryDto) => o.latitude !== undefined)
+  @Type(() => Number)
+  @IsLongitude()
+  longitude?: number;
 
   @ApiPropertyOptional({
     example: '2026-12-08T10:30',

@@ -14,6 +14,7 @@ import { dailyPanchang } from '../src/modules/astrology/engine/daily-panchang.en
 import { kpChart } from '../src/modules/astrology/engine/kp.engine';
 import { kpPromise, kpPromises } from '../src/modules/astrology/engine/kp-promise.engine';
 import { kpTimeline } from '../src/modules/astrology/engine/kp-timeline.engine';
+import { kpRulingPlanets } from '../src/modules/astrology/engine/kp-ruling.engine';
 import { KP_HOUSE_GROUPS } from '../src/modules/astrology/knowledge/kp-house-groups.data';
 import { buildKundali } from '../src/modules/astrology/engine/kundali.builder';
 import { kundliMilan, MilanSide } from '../src/modules/astrology/engine/milan.engine';
@@ -160,6 +161,17 @@ async function run(): Promise<void> {
           }),
         ]),
       ),
+    );
+    // Ruling Planets now at the sample place; the mock serves this for any place.
+    write(
+      'sample-kp-ruling.json',
+      kpRulingPlanets({
+        utcMs: Date.now(),
+        latitude: place.latitude,
+        longitude: place.longitude,
+        timeZone: place.timezone,
+        place: { id: place.id, name: [place.name, place.region].filter(Boolean).join(', ') },
+      }),
     );
     // A few annual charts around the running varsha; the mock serves only these years.
     const running = currentVarshaYear(birthUtcMs, Date.now());

@@ -19,6 +19,12 @@ import { kpTimeline } from '../src/modules/astrology/engine/kp-timeline.engine';
 import { mahaSpans, vimshottari } from '../src/modules/astrology/engine/dasha.engine';
 import { zoneDate } from '../src/modules/astrology/engine/time.utils';
 import type { KpChart, KpHouseGroup } from '../src/modules/astrology/interfaces/kp.interface';
+import {
+  KP_RULING_NOTES,
+  kpRulingPlanets,
+  rulingPlanets,
+} from '../src/modules/astrology/engine/kp-ruling.engine';
+import { KP_RULING } from '../src/modules/astrology/constants';
 
 let failed = 0;
 const check = (name: string, ok: boolean, detail = '') => {
@@ -323,6 +329,113 @@ for (const [year, want] of [
         console.log(
           `  ${w.start}→${w.end} ${w.dasa}/${w.bhukti}/${w.antara} [${w.covers}] ${w.strength} sun ${w.sunDate} retro ${w.retrograde}`,
         );
+  }
+}
+
+// --- Ruling Planets: order, node stand-ins, rejection (synthetic) ----------------------------
+{
+  const at = (lon: number, retrograde = false) => ({ longitude: lon, retrograde });
+  // Lagna Mesha 15° (Bharani, Venus star); Moon Karka 5° (Pushya, Saturn star); Thursday.
+  const pos = new Map<GrahaCode, { longitude: number; retrograde: boolean }>([
+    ['Su', at(sign(9, 5))],
+    ['Mo', at(sign(4, 5))],
+    ['Ma', at(sign(10, 5))],
+    ['Me', at(sign(9, 20))],
+    ['Ju', at(sign(11, 10))],
+    ['Ve', at(sign(7, 10))],
+    ['Sa', at(sign(12, 10), true)],
+    ['Ra', at(sign(2, 20))], // Vrishabha: Venus's sign
+    ['Ke', at(sign(8, 20))], // Vrischika: Mars's sign
+  ]);
+  const lagna = sign(1, 15);
+  const rs = rulingPlanets(lagna, sign(4, 5), 'Ju', pos);
+  const order = rs.filter((r) => r.roles.length).map((r) => r.graha);
+  check(
+    'RP order: lagna star, lagna sign, Moon star, Moon sign, day (KP6 PDF71, 102)',
+    ['Ve', 'Ma', 'Sa', 'Mo', 'Ju'].every((g, i) => order[i] === g),
+    order.join(' '),
+  );
+  check(
+    'Lagna sub lord is an RP',
+    rs.some((r) => r.roles.includes('lagna-sub') && r.graha === kpLords(lagna).sub),
+  );
+  const idx = (g: GrahaCode) => rs.findIndex((r) => r.graha === g);
+  check(
+    'Rahu in Venus’s sign stands for Venus, just before it (KP2 p.128–129)',
+    rs[idx('Ra')]?.node?.for === 'Ve' &&
+      rs[idx('Ra')].node?.via === 'sign' &&
+      idx('Ra') === idx('Ve') - 1,
+  );
+  check(
+    'Ketu in Mars’s sign stands for Mars, just before it',
+    rs[idx('Ke')]?.node?.for === 'Ma' && idx('Ke') === idx('Ma') - 1,
+  );
+  check(
+    'Moon in retrograde Saturn’s star is rejected; Saturn itself is flagged retrograde (KP2 p.128–130)',
+    rs[idx('Mo')].rejected && rs[idx('Sa')].retrograde && !rs[idx('Sa')].rejected,
+  );
+}
+
+// --- Ruling Planets at a real moment (Jaipur) --------------------------------------------------
+{
+  const place = { id: '1269515', name: 'Jaipur' };
+  const base = { latitude: 26.9124, longitude: 75.7873, timeZone: 'Asia/Kolkata', place };
+  const r = kpRulingPlanets({ ...base, utcMs: localToUtc('2026-12-10T16:30', 'Asia/Kolkata') });
+  const roles = r.rulers.flatMap((x) => x.roles);
+  check(
+    'Each RP role appears exactly once',
+    ['lagna-star', 'lagna-sign', 'moon-star', 'moon-sign', 'day', 'lagna-sub'].every(
+      (role) => roles.filter((x) => x === role).length === 1,
+    ),
+  );
+  check(
+    'Usable set leaves out rejected rulers',
+    r.set.length === r.rulers.filter((x) => !x.rejected).length,
+  );
+  check('Weekday 2026-12-10 afternoon is Thursday', r.weekday === 'Thursday', r.weekday);
+  const early = kpRulingPlanets({ ...base, utcMs: localToUtc('2026-12-10T05:00', 'Asia/Kolkata') });
+  check(
+    'Before sunrise the day still belongs to Wednesday',
+    early.weekday === 'Wednesday',
+    early.weekday,
+  );
+  check(
+    'Days: weekday, Moon star and Moon sign lords are all RPs, in order, within the horizon',
+    r.days.length > 0 &&
+      r.days.length <= KP_RULING.maxDays &&
+      r.days.every(
+        (d, i) =>
+          r.set.includes(d.dayLord) &&
+          r.set.includes(d.moonStar) &&
+          r.set.includes(d.moonSign) &&
+          (i === 0 || d.date > r.days[i - 1].date) &&
+          d.date >= '2026-12-10' &&
+          d.date < '2027-01-09',
+      ),
+    r.days.map((d) => d.date).join(', '),
+  );
+  check(
+    'Lagna times: sign, star and sub lords are all RPs; windows in order',
+    r.lagnaWindows.length > 0 &&
+      r.lagnaWindows.length <= KP_RULING.maxLagnaWindows &&
+      r.lagnaWindows.every(
+        (w, i) =>
+          [w.sign, w.star, w.sub].every((g) => r.set.includes(g)) &&
+          w.start < w.end &&
+          (i === 0 || w.start >= r.lagnaWindows[i - 1].end),
+      ),
+  );
+  check(
+    'Ruling Planet notes are bilingual',
+    KP_RULING_NOTES.every((n) => n.text && n.textHi),
+  );
+  if (process.env.VERBOSE) {
+    console.log(
+      '  rulers',
+      r.rulers.map((x) => `${x.graha}[${x.roles.join(',')}]${x.rejected ? 'x' : ''}`).join(' '),
+    );
+    for (const w of r.lagnaWindows)
+      console.log(`  ${w.start}→${w.end} ${w.sign}/${w.star}/${w.sub}`);
   }
 }
 
