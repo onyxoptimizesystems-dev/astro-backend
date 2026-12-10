@@ -10,6 +10,7 @@ import { siderealAscendant } from '../../astrology/engine/lagna.engine';
 import { panchangAt, sunTimes } from '../../astrology/engine/panchang.engine';
 import { DAY_MS, previousDate, zoneDate } from '../../astrology/engine/time.utils';
 import {
+  DUAL_SIGN_SPLIT_DEGREE,
   DUAL_SIGNS,
   FIXED_SIGNS,
   HORA_SEQUENCE,
@@ -167,6 +168,17 @@ export function isBenefic(c: PrashnaChart, code: GrahaCode): boolean {
 }
 
 export const isMalefic = (c: PrashnaChart, code: GrahaCode) => !isBenefic(c, code);
+
+/**
+ * The lagna's pace for questions of staying or moving (PT Ch. III st.17-18, p.99): a dual lagna acts
+ * as a fixed sign in its first half and as a movable sign in its second half. Only the rules from those
+ * stanzas use this; everything else keeps the three-way sign type.
+ */
+export function lagnaPace(c: PrashnaChart): 'movable' | 'fixed' {
+  const type = signType(c.ascSign);
+  if (type !== 'dual') return type;
+  return c.ascendant % 30 < DUAL_SIGN_SPLIT_DEGREE ? 'fixed' : 'movable';
+}
 
 export function signType(sign: number): 'movable' | 'fixed' | 'dual' {
   if (FIXED_SIGNS.includes(sign)) return 'fixed';

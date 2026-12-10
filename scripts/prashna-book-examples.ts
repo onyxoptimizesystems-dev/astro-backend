@@ -175,6 +175,19 @@ for (const [letter, sign] of [['अ', 5], ['क', 1], ['ख', 8], ['च', 7], ['
     'number lagna keeps the planets of the moment');
 }
 
+console.log('\nDual-sign split (PT Ch. III st.17-18)');
+{
+  const ex = EXAMPLES[0];
+  const [latitude, longitude] = PLACES[ex.place];
+  const moment = { utcMs: Date.parse(`${ex.local}+05:30`), latitude, longitude, timeZone: 'Asia/Kolkata' };
+  const missing = PRASHNA_CATEGORIES.find((c) => c.id === 'missing')!;
+  const pace = (n: number) => analysePrashna(buildPrashnaChart(moment, inputLagna({ number: n })), missing).facts;
+  // 19 = Mithuna 1st navamsa (~1.7°), 27 = Mithuna 9th navamsa (~28.3°), 1 = Mesha, 10 = Vrishabha.
+  check(pace(19).lagnaPace === 'fixed' && pace(19).lagnaSignType === 'dual', 'Mithuna lagna in its first 15° counts as fixed');
+  check(pace(27).lagnaPace === 'movable', 'Mithuna lagna in its last 15° counts as movable');
+  check(pace(1).lagnaPace === 'movable' && pace(10).lagnaPace === 'fixed', 'movable and fixed lagnas keep their type');
+}
+
 console.log('\nP5 extras');
 {
   const r = ashtamangala([1, 3, 5]);

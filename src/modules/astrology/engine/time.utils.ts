@@ -68,3 +68,9 @@ export const weekdayOf = (date: string) => new Date(`${date}T00:00:00Z`).getUTCD
 /** The calendar date one day before (YYYY-MM-DD). */
 export const previousDate = (date: string) =>
   new Date(Date.parse(`${date}T00:00:00Z`) - DAY_MS).toISOString().slice(0, 10);
+
+/** A fixed-offset zone from the longitude, for points far from any known place (at sea). */
+export const zoneFromLongitude = (lon: number) => {
+  const h = Math.round(lon / 15);
+  return h === 0 ? 'Etc/GMT' : `Etc/GMT${h > 0 ? '-' : '+'}${Math.abs(h)}`;
+};

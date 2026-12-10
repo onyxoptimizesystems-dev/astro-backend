@@ -15,7 +15,7 @@ import {
 } from '../interfaces/prashna.interface';
 import { houseFromAroodha } from './aroodha.engine';
 import { aspectsHouse, isStrong, isWeak } from './house-strength.engine';
-import { isBenefic, lordOfHouse, signFacing, signType } from './prashna-chart.engine';
+import { isBenefic, lagnaPace, lordOfHouse, signFacing, signType } from './prashna-chart.engine';
 import { moonUnafflicted } from './prashna-judgement.engine';
 import { badhakaOf, lordsSutra, nakshatraSutra } from './prashna-overlay.engine';
 
@@ -83,6 +83,8 @@ export function prashnaFacts(i: FactsInput): Record<string, unknown> {
     house: i.house,
     lagnaSign: c.ascSign,
     lagnaSignType: signType(c.ascSign),
+    /** PT Ch. III st.17-18: movable or fixed, a dual lagna split at 15° (missing-person rules only). */
+    lagnaPace: lagnaPace(c),
     lagnaSirshodaya: SIRSHODAYA_SIGNS.includes(c.ascSign),
     lagnaFacing: signFacing(g.Su.sign, c.ascSign),
     lagnaLord: i.lagnaLord,

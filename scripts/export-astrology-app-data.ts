@@ -12,6 +12,23 @@ import dataSource from '../src/database/data-source';
 import { PLACE_SEARCH } from '../src/modules/astrology/constants';
 import { dailyPanchang } from '../src/modules/astrology/engine/daily-panchang.engine';
 import { kpChart } from '../src/modules/astrology/engine/kp.engine';
+import { kpPromise, kpPromises } from '../src/modules/astrology/engine/kp-promise.engine';
+import { kpTimeline } from '../src/modules/astrology/engine/kp-timeline.engine';
+import { kpRulingPlanets } from '../src/modules/astrology/engine/kp-ruling.engine';
+import { kpRectify } from '../src/modules/astrology/engine/kp-rectify.engine';
+import { kpHorary } from '../src/modules/astrology/engine/kp-horary.engine';
+import {
+  KP_HORARY_RELATIONS,
+  KP_HORARY_TOPICS,
+  kpHoraryOptions,
+} from '../src/modules/astrology/knowledge/kp-horary.data';
+import { KP_RECTIFY } from '../src/modules/astrology/constants';
+
+/** Widest window the app offers (minutes either side). */
+/** Number used for the sample horary judgements. */
+const KP_HORARY_SAMPLE_NUMBER = 108;
+const KP_RECTIFY_SAMPLE_WINDOW = Math.min(60, KP_RECTIFY.maxWindowMinutes);
+import { KP_HOUSE_GROUPS } from '../src/modules/astrology/knowledge/kp-house-groups.data';
 import { buildKundali } from '../src/modules/astrology/engine/kundali.builder';
 import { kundliMilan, MilanSide } from '../src/modules/astrology/engine/milan.engine';
 import { localToUtc, zoneDate } from '../src/modules/astrology/engine/time.utils';
@@ -89,6 +106,7 @@ async function run(): Promise<void> {
       latitude: place.latitude,
       longitude: place.longitude,
       timezone: place.timezone,
+      isSelf: true,
     };
 
     mkdirSync(out, { recursive: true });
@@ -137,7 +155,101 @@ async function run(): Promise<void> {
       longitude: profile.longitude,
       timeZone: profile.timezone,
     };
-    write('sample-kp.json', kpChart({ ...birth, utcMs: birthUtcMs }));
+    const kp = kpChart({ ...birth, utcMs: birthUtcMs });
+    write('sample-kp.json', kp);
+    write('sample-kp-promises.json', kpPromises(kp, KP_HOUSE_GROUPS));
+    // One timeline per matter, keyed by matter; the mock serves the one asked for.
+    write(
+      'sample-kp-timelines.json',
+      Object.fromEntries(
+        KP_HOUSE_GROUPS.map((group) => [
+          group.matter,
+          kpTimeline({
+            chart: kp,
+            group,
+            status: kpPromise(kp, group).status,
+            birthMs: birthUtcMs,
+            nowMs: Date.now(),
+            timeZone: profile.timezone,
+          }),
+        ]),
+      ),
+    );
+    // Ruling Planets now at the sample place; the mock serves this for any place.
+    const ruling = kpRulingPlanets({
+      utcMs: Date.now(),
+      latitude: place.latitude,
+      longitude: place.longitude,
+      timeZone: place.timezone,
+      place: { id: place.id, name: [place.name, place.region].filter(Boolean).join(', ') },
+    });
+    write('sample-kp-ruling.json', ruling);
+    // Birth-time check judged by those Ruling Planets, over the widest window the app offers;
+    // the mock keeps the candidates inside the window asked for.
+    write(
+      'sample-kp-rectify.json',
+      kpRectify({
+        profileId: profile.id,
+        name: profile.name,
+        birthDateTime: profile.birthDateTime,
+        latitude: profile.latitude,
+        longitude: profile.longitude,
+        timeZone: profile.timezone,
+        windowMinutes: KP_RECTIFY_SAMPLE_WINDOW,
+        judgement: ruling,
+      }),
+    );
+    // KP horary: the topics and relations the screen offers (real data), and one sample judgement
+    // per topic for the mock. The chart is the same for every topic at one number, so it is
+    // written once; the mock joins it with the topic's verdict.
+    write('kp-horary-options.json', kpHoraryOptions());
+    const horaries = KP_HORARY_TOPICS.map((topic) =>
+      kpHorary({
+        number: KP_HORARY_SAMPLE_NUMBER,
+        topic,
+        relation: KP_HORARY_RELATIONS[0],
+        utcMs: Date.now(),
+        latitude: place.latitude,
+        longitude: place.longitude,
+        timeZone: place.timezone,
+        place: ruling.place,
+      }),
+    ).filter((h) => h !== null);
+    const { chart, rulers, set, lagna, at, timeZone, place: judgedAt, notes, source } = horaries[0];
+    write('sample-kp-horary.json', {
+      base: {
+        number: KP_HORARY_SAMPLE_NUMBER,
+        chart,
+        rulers,
+        set,
+        lagna,
+        at,
+        timeZone,
+        place: judgedAt,
+        notes,
+        source,
+      },
+      byTopic: Object.fromEntries(
+        horaries.map((h) => [
+          h.topic.matter,
+          {
+            topic: h.topic,
+            relation: h.relation,
+            cusp: h.cusp,
+            favourable: h.favourable,
+            negating: h.negating,
+            radical: h.radical,
+            promise: h.promise,
+            retrograde: h.retrograde,
+            verdict: h.verdict,
+            summary: h.summary,
+            summaryHi: h.summaryHi,
+            reasons: h.reasons,
+            fruitful: h.fruitful,
+          },
+        ]),
+      ),
+    });
     // A few annual charts around the running varsha; the mock serves only these years.
     const running = currentVarshaYear(birthUtcMs, Date.now());
     write(
@@ -159,6 +271,7 @@ async function run(): Promise<void> {
       latitude: partnerPlace.latitude,
       longitude: partnerPlace.longitude,
       timezone: partnerPlace.timezone,
+      isSelf: false,
     };
     const milanSide = (p: typeof profile): MilanSide => {
       const k = buildKundali({

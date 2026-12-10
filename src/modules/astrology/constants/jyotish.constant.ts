@@ -176,3 +176,50 @@ export const COMBUST_ORBS: Partial<Record<GrahaCode, [number, number]>> = {
   Ve: [10, 8],
   Sa: [15, 15],
 };
+
+/** Hindi sign names, index 0 = Mesha. */
+export const SIGNS_HI = [
+  'मेष',
+  'वृषभ',
+  'मिथुन',
+  'कर्क',
+  'सिंह',
+  'कन्या',
+  'तुला',
+  'वृश्चिक',
+  'धनु',
+  'मकर',
+  'कुम्भ',
+  'मीन',
+] as const;
+
+/** Hindi graha names. */
+export const GRAHA_NAMES_HI: Record<GrahaCode, string> = {
+  Su: 'सूर्य',
+  Mo: 'चन्द्र',
+  Ma: 'मंगल',
+  Me: 'बुध',
+  Ju: 'गुरु',
+  Ve: 'शुक्र',
+  Sa: 'शनि',
+  Ra: 'राहु',
+  Ke: 'केतु',
+};
+
+export const KENDRAS = [1, 4, 7, 10];
+export const TRIKONAS = [1, 5, 9];
+export const DUSTHANAS = [6, 8, 12];
+
+/**
+ * Parashari full aspects: every graha aspects the 7th house from itself; Mars also the 4th and
+ * 8th, Jupiter the 5th and 9th, Saturn the 3rd and 10th. The nodes are left out (traditions differ).
+ */
+export const GRAHA_ASPECTS: Partial<Record<GrahaCode, number[]>> = {
+  Su: [7],
+  Mo: [7],
+  Ma: [4, 7, 8],
+  Me: [7],
+  Ju: [5, 7, 9],
+  Ve: [7],
+  Sa: [3, 7, 10],
+};

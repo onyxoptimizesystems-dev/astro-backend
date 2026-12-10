@@ -1,5 +1,9 @@
-import { ChartCode, PredictionArea, PredictionTone } from '../constants';
+import { ChartCode, GrahaCode, PredictionArea, PredictionTone } from '../constants';
 import type { Avakhada, Friendship, Ghatak, Panchang } from './birth-details.interface';
+import type { DashaMeanings, YoginiPeriod } from './dasha.interface';
+import type { HouseReadings } from './house.interface';
+import type { RemedyPlan } from './remedy.interface';
+import type { DoshaStatus, KundaliSource, KundaliYoga, SaturnPeriod } from './yoga.interface';
 import type { Ashtakavarga, Bhava, Jaimini, Shadbala, VargaChart } from './divisional.interface';
 
 export type Dignity = 'exalted' | 'own' | 'friendly' | 'neutral' | 'enemy' | 'debilitated';
@@ -50,14 +54,27 @@ export interface ChartView {
   placements: ChartPlacement[];
 }
 
-export interface Antardasha {
+/** A third-level (pratyantar) Vimshottari period. */
+export interface Pratyantardasha {
+  lord: GrahaCode;
   planet: string;
   start: string;
   end: string;
   current: boolean;
 }
 
+export interface Antardasha {
+  lord: GrahaCode;
+  planet: string;
+  start: string;
+  end: string;
+  current: boolean;
+  /** Only inside the running mahadasha (kept light); other mahadashas omit it. */
+  pratyantars?: Pratyantardasha[];
+}
+
 export interface DashaPeriod {
+  lord: GrahaCode;
   planet: string;
   /** YYYY-MM-DD; the first mahadasha starts at birth (its balance). */
   start: string;
@@ -67,13 +84,25 @@ export interface DashaPeriod {
 }
 
 export interface Dosha {
+  code: 'manglik' | 'kaal-sarp' | 'sade-sati' | 'guru-chandal' | 'grahan';
   name: string;
+  nameHi: string;
+  /** The dosha is formed in the chart (before any reducing factor). */
   present: boolean;
+  /** present / mild (from the Moon only, or a partial form) / reduced (a reducing factor applies) / absent. */
+  status: DoshaStatus;
   note: string;
+  noteHi: string;
+  /** Factors that reduce the dosha, when it is formed. */
+  reductions: { text: string; textHi: string }[];
+  source: KundaliSource;
+  /** Sade Sati only: the Saturn periods over the Moon in this lifetime. */
+  periods?: SaturnPeriod[];
 }
 
 export interface PredictionFactor {
   text: string;
+  textHi: string;
   /** Points this fact added to the area score (negative = against). */
   points: number;
 }
@@ -82,14 +111,18 @@ export interface PredictionFactor {
 export interface Prediction {
   area: PredictionArea;
   title: string;
+  titleHi: string;
   tone: PredictionTone;
   score: number;
   text: string;
+  textHi: string;
   /** The chart facts behind the score, strongest first. */
   factors: PredictionFactor[];
   /** The running maha or antar dasha lord rules or occupies this area. */
   activeNow: boolean;
   source: 'rule';
+  /** Book the rules follow (provisional until pages are confirmed). */
+  citation: KundaliSource;
 }
 
 export interface Kundali {
@@ -127,8 +160,21 @@ export interface Kundali {
   /** Six-fold strength of the seven grahas. */
   shadbala: Shadbala;
   dashas: DashaPeriod[];
+  /** Yogini dasha (8 yoginis, 36-year cycle) from birth, with antardashas. */
+  yogini: YoginiPeriod[];
+  /** Readings for each dasha lord and for a sub-period lord counted from its parent. */
+  dashaMeanings: DashaMeanings;
   doshas: Dosha[];
+  /** Classical yogas found in the chart (bilingual, with sources). */
+  yogas: KundaliYoga[];
+  /** How the yogas were checked and how to read them (English, Hindi). */
+  yogaNotes: { text: string; textHi: string }[];
   /** Rule-based readings for career, marriage, health, finance and education. */
   predictions: Prediction[];
   predictionNotes: string[];
+  predictionNotesHi: string[];
+  /** Bhava phal: each house's lord placement and occupants (bilingual, with sources). */
+  houseReadings: HouseReadings;
+  /** Remedies linked to doshas, weak grahas and a weak running dasha lord (bilingual). */
+  remedies: RemedyPlan;
 }

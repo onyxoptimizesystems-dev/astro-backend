@@ -1,20 +1,29 @@
 /**
  * Rule-based life-area readings. Pure: takes the chart facts it needs and scores each area in
- * PREDICTION_AREAS (the behaviour lives in that data, not here).
+ * knowledge/kundali-areas.data.ts (the behaviour and the English + Hindi text live there).
  */
 import {
+  BiText,
   DIGNITY_POINTS,
+  GRAHA_NAMES_HI,
   GRAHAS,
   GrahaCode,
   HOUSE_BENEFICS,
   HOUSE_MALEFICS,
-  PREDICTION_AREAS,
   PREDICTION_SCORING as S,
   PredictionAreaRule,
   PredictionTone,
   SIGN_LORDS,
   SIGNS,
+  SIGNS_HI,
 } from '../constants';
+import {
+  AREA_DIGNITY_WORDS,
+  AREA_FACTORS,
+  AREA_LORD_ROLE,
+  AREA_SOURCE,
+  PREDICTION_AREAS,
+} from '../knowledge/kundali-areas.data';
 import type { ShadbalaRow } from '../interfaces/divisional.interface';
 import type {
   DashaPeriod,
@@ -37,31 +46,52 @@ const ordinal = (n: number) => `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 
 const houseSign = (ascSign: number, house: number) => ((ascSign - 1 + house - 1) % 12) + 1;
 const nameOf = (code: GrahaCode) => GRAHAS[code].name;
 
+type Vars = Record<string, string | number>;
+const fill = (t: string, vars: Vars) =>
+  t.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
+
+/** A factor from a data template, in English and Hindi. */
+const factor = (t: BiText, vars: Vars, points: number): PredictionFactor => ({
+  text: fill(t.en, vars),
+  textHi: fill(t.hi, vars),
+  points,
+});
+
+const grahaVars = (code: GrahaCode): Vars => ({
+  graha: nameOf(code),
+  grahaHi: GRAHA_NAMES_HI[code],
+});
+const houseVars = (house: number): Vars => ({ house, houseOrd: ordinal(house) });
+const signVars = (sign: number): Vars => ({ sign: SIGNS[sign - 1], signHi: SIGNS_HI[sign - 1] });
+const dignityVars = (d: string): Vars => ({
+  dignity: AREA_DIGNITY_WORDS[d].en,
+  dignityHi: AREA_DIGNITY_WORDS[d].hi,
+});
+
 export function toneFor(score: number): PredictionTone {
   if (score >= S.favourableFrom) return 'favourable';
   if (score <= S.challengingFrom) return 'challenging';
   return 'mixed';
 }
 
-/** Dignity, placement and combustion of one graha, as scored facts. */
-function grahaFactors(p: PlanetPosition, role: string): PredictionFactor[] {
+/** Dignity, placement and combustion of the lord of `lordHouse`, as scored facts. */
+function grahaFactors(p: PlanetPosition, lordHouse: number): PredictionFactor[] {
   const out: PredictionFactor[] = [];
-  const name = nameOf(p.code as GrahaCode);
+  const code = p.code as GrahaCode;
+  const roleVars = houseVars(lordHouse);
+  const vars: Vars = {
+    role: fill(AREA_LORD_ROLE.en, roleVars),
+    roleHi: fill(AREA_LORD_ROLE.hi, roleVars),
+    ...grahaVars(code),
+    ...dignityVars(p.dignity),
+    ...signVars(p.signNumber),
+    ...houseVars(p.house),
+  };
   const dig = DIGNITY_POINTS[p.dignity];
-  if (dig !== 0) out.push({ text: `${role} ${name} is ${p.dignity} in ${p.sign}.`, points: dig });
-  if (S.goodHouses.includes(p.house)) {
-    out.push({
-      text: `${role} ${name} sits in the ${ordinal(p.house)} house, a strong house.`,
-      points: 1,
-    });
-  } else if (S.dusthanas.includes(p.house)) {
-    out.push({
-      text: `${role} ${name} sits in the ${ordinal(p.house)} house, a difficult house.`,
-      points: -1,
-    });
-  }
-  if (p.combust)
-    out.push({ text: `${role} ${name} is combust (too close to the Sun).`, points: S.combust });
+  if (dig !== 0) out.push(factor(AREA_FACTORS.dignity, vars, dig));
+  if (S.goodHouses.includes(p.house)) out.push(factor(AREA_FACTORS.strongHouse, vars, 1));
+  else if (S.dusthanas.includes(p.house)) out.push(factor(AREA_FACTORS.hardHouse, vars, -1));
+  if (p.combust) out.push(factor(AREA_FACTORS.combust, vars, S.combust));
   return out;
 }
 
@@ -89,58 +119,49 @@ export function predictArea(rule: PredictionAreaRule, input: PredictionInput): P
   const lords = [...lordOf.keys()];
   for (const [lord, house] of lordOf) {
     const p = byCode.get(lord);
-    if (p) factors.push(...grahaFactors(p, `${ordinal(house)}-house lord`));
+    if (p) factors.push(...grahaFactors(p, house));
   }
 
+  const karakaVars: Vars = {
+    ...grahaVars(rule.karaka),
+    theme: rule.theme.en,
+    themeHi: rule.theme.hi,
+  };
   if (!lords.includes(rule.karaka)) {
     const k = byCode.get(rule.karaka);
     if (k) {
       const dig = DIGNITY_POINTS[k.dignity];
       if (dig !== 0) {
-        factors.push({
-          text: `Karaka ${nameOf(rule.karaka)} (significator of ${rule.theme}) is ${k.dignity}.`,
-          points: Math.sign(dig),
-        });
+        factors.push(
+          factor(AREA_FACTORS.karaka, { ...karakaVars, ...dignityVars(k.dignity) }, Math.sign(dig)),
+        );
       }
     }
   }
   const strength = input.shadbala.find((r) => r.graha === rule.karaka);
   if (strength) {
     const strong = strength.ratio >= 1;
-    factors.push({
-      text: `${nameOf(rule.karaka)} has ${strong ? 'enough' : 'low'} Shad Bala (${strength.ratio.toFixed(2)}× required).`,
-      points: strong ? 1 : -1,
-    });
+    factors.push(
+      factor(
+        strong ? AREA_FACTORS.shadbalaStrong : AREA_FACTORS.shadbalaWeak,
+        { ...karakaVars, ratio: strength.ratio.toFixed(2) },
+        strong ? 1 : -1,
+      ),
+    );
   }
 
   const sign = houseSign(input.ascSign, mainHouse);
   const bindus = input.sarva[sign - 1];
-  if (bindus > S.sav.strong) {
-    factors.push({
-      text: `The ${ordinal(mainHouse)} house (${SIGNS[sign - 1]}) has ${bindus} Ashtakavarga bindus — well supported.`,
-      points: 1,
-    });
-  } else if (bindus < S.sav.weak) {
-    factors.push({
-      text: `The ${ordinal(mainHouse)} house (${SIGNS[sign - 1]}) has only ${bindus} Ashtakavarga bindus.`,
-      points: -1,
-    });
-  }
+  const savVars: Vars = { ...houseVars(mainHouse), ...signVars(sign), bindus };
+  if (bindus > S.sav.strong) factors.push(factor(AREA_FACTORS.savStrong, savVars, 1));
+  else if (bindus < S.sav.weak) factors.push(factor(AREA_FACTORS.savWeak, savVars, -1));
 
   for (const p of input.planets) {
     if (p.code === 'As' || p.house !== mainHouse) continue;
     const code = p.code as GrahaCode;
-    if (HOUSE_BENEFICS.includes(code)) {
-      factors.push({
-        text: `Benefic ${nameOf(code)} occupies the ${ordinal(mainHouse)} house.`,
-        points: 1,
-      });
-    } else if (HOUSE_MALEFICS.includes(code)) {
-      factors.push({
-        text: `${nameOf(code)} occupies the ${ordinal(mainHouse)} house and tests it.`,
-        points: -1,
-      });
-    }
+    const vars = { ...grahaVars(code), ...houseVars(mainHouse) };
+    if (HOUSE_BENEFICS.includes(code)) factors.push(factor(AREA_FACTORS.benefic, vars, 1));
+    else if (HOUSE_MALEFICS.includes(code)) factors.push(factor(AREA_FACTORS.malefic, vars, -1));
   }
 
   const running = runningDashaLords(input.dashas);
@@ -151,15 +172,19 @@ export function predictArea(rule: PredictionAreaRule, input: PredictionInput): P
   const score = factors.reduce((sum, f) => sum + f.points, 0);
   const tone = toneFor(score);
   factors.sort((a, b) => Math.abs(b.points) - Math.abs(a.points));
+  const t = rule.tone[tone];
   return {
     area: rule.area,
     title: rule.title,
+    titleHi: rule.titleHi,
     tone,
     score,
-    text: activeNow ? `${rule.tone[tone]} ${rule.active}` : rule.tone[tone],
+    text: activeNow ? `${t.en} ${rule.active.en}` : t.en,
+    textHi: activeNow ? `${t.hi} ${rule.active.hi}` : t.hi,
     factors,
     activeNow,
     source: 'rule',
+    citation: AREA_SOURCE,
   };
 }
 

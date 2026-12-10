@@ -63,7 +63,18 @@ export function markSuffix(p: PlanetPosition): string {
 
 export function renderKundaliChartSvg(
   view: ChartView,
-  opts: { size?: number; marks?: PlanetPosition[]; title?: string } = {},
+  opts: {
+    size?: number;
+    marks?: PlanetPosition[];
+    title?: string;
+    /** Graha labels by code ('As' for the lagna), e.g. Hindi abbreviations; default: the code / La. */
+    abbr?: Partial<Record<string, string>>;
+    /**
+     * When set, graha labels are not drawn in the SVG but handed back (SVG units, baseline,
+     * centre) for the caller to draw: svg-to-pdfkit does not shape Devanagari matras.
+     */
+    onLabel?: (l: { x: number; y: number; text: string; size: number; color: string }) => void;
+  } = {},
 ): string {
   const size = opts.size ?? 300;
   const s = (f: number) => (f * size).toFixed(1);
@@ -86,10 +97,18 @@ export function renderKundaliChartSvg(
       .map((p) => {
         const mark = byCode.get(p.code);
         const suffix = mark ? markSuffix(mark) : p.retrograde ? '*' : '';
-        return { text: `${p.code}${suffix}`, degree: mark?.degree.split('°')[0] };
+        return {
+          text: `${opts.abbr?.[p.code] ?? p.code}${suffix}`,
+          degree: mark?.degree.split('°')[0],
+          lagna: false,
+        };
       });
     if (h === 1 && byCode.has('As'))
-      labels.unshift({ text: 'La', degree: byCode.get('As')!.degree.split('°')[0] });
+      labels.unshift({
+        text: opts.abbr?.As ?? 'La',
+        degree: byCode.get('As')!.degree.split('°')[0],
+        lagna: true,
+      });
     if (!labels.length) continue;
 
     const crowded = labels.length >= FONT.crowdedFrom;
@@ -104,9 +123,13 @@ export function renderKundaliChartSvg(
           `<text x="${s(cx)}" y="${(y - fs / 2 - 1).toFixed(1)}" font-size="8" font-family="Helvetica" fill="${MUTED}" text-anchor="middle">${l.degree}</text>`,
         );
       }
-      parts.push(
-        `<text x="${s(cx)}" y="${(y + fs / 3).toFixed(1)}" font-size="${fs}" font-weight="bold" font-family="Helvetica-Bold" fill="${l.text === 'La' ? ACCENT : INK}" text-anchor="middle">${l.text}</text>`,
-      );
+      const color = l.lagna ? ACCENT : INK;
+      if (opts.onLabel)
+        opts.onLabel({ x: cx * size, y: y + fs / 3, text: l.text, size: fs, color });
+      else
+        parts.push(
+          `<text x="${s(cx)}" y="${(y + fs / 3).toFixed(1)}" font-size="${fs}" font-weight="bold" font-family="Helvetica-Bold" fill="${color}" text-anchor="middle">${l.text}</text>`,
+        );
     });
   }
   parts.push('</svg>');
