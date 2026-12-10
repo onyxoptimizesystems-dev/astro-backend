@@ -24,7 +24,20 @@ import {
   kpRulingPlanets,
   rulingPlanets,
 } from '../src/modules/astrology/engine/kp-ruling.engine';
-import { KP_RULING } from '../src/modules/astrology/constants';
+import { KP_RECTIFY, KP_RULING } from '../src/modules/astrology/constants';
+import { kpRectify, KP_RECTIFY_NOTES } from '../src/modules/astrology/engine/kp-rectify.engine';
+import { kpLagna } from '../src/modules/astrology/engine/kp-ruling.engine';
+import {
+  horaryPart,
+  kpHorary,
+  kpHoraryTable,
+  KP_HORARY_NOTES,
+} from '../src/modules/astrology/engine/kp-horary.engine';
+import {
+  KP_HORARY_RELATIONS,
+  KP_HORARY_TOPICS,
+} from '../src/modules/astrology/knowledge/kp-horary.data';
+import { KP_HORARY } from '../src/modules/astrology/constants';
 
 let failed = 0;
 const check = (name: string, ok: boolean, detail = '') => {
@@ -234,6 +247,7 @@ for (const [year, want] of [
     latitude: 26.9124,
     longitude: 75.7873,
   });
+  check('Chart notes are bilingual', chart.notes.length > 0 && chart.notes.every((n) => n.text && n.textHi));
   const out = kpPromises(chart, KP_HOUSE_GROUPS);
   check('Six promises, one per house group', out.promises.length === KP_HOUSE_GROUPS.length);
   check(
@@ -437,6 +451,186 @@ for (const [year, want] of [
     for (const w of r.lagnaWindows)
       console.log(`  ${w.start}→${w.end} ${w.sign}/${w.star}/${w.sub}`);
   }
+}
+
+// --- Birth-time rectification by Ruling Planets --------------------------------------------
+{
+  const judged = kpRulingPlanets({
+    utcMs: localToUtc('2026-12-10T16:30', 'Asia/Kolkata'),
+    latitude: 26.9124,
+    longitude: 75.7873,
+    timeZone: 'Asia/Kolkata',
+    place: { id: '1269515', name: 'Jaipur' },
+  });
+  const run = (
+    birthDateTime: string,
+    set: GrahaCode[],
+    lat: number,
+    lon: number,
+    windowMinutes = 30,
+  ) =>
+    kpRectify({
+      profileId: 'x',
+      name: 'x',
+      birthDateTime,
+      latitude: lat,
+      longitude: lon,
+      timeZone: 'Asia/Kolkata',
+      windowMinutes,
+      judgement: { ...judged, set },
+    });
+
+  // KP1 pp.71–74: 7-9-1932 "about 6:30 am", RPs Venus, Ketu, Jupiter (Simha lagna) →
+  // Simha 26°19′47″–26°26′, Venus star, Ketu sub, Jupiter sub-sub, 6:32:52 IST. The book
+  // gives no place; Bangalore is used.
+  const book = run('1932-09-07T06:30', ['Su', 'Ve', 'Ke', 'Ju'], 12.9716, 77.5946);
+  const top = book.candidates[0];
+  const secs = (t: string) => {
+    const [h, m, s2] = t.slice(11).split(':').map(Number);
+    return h * 3600 + m * 60 + s2;
+  };
+  check(
+    'Book 1932 case: Simha, Venus star, Ketu sub, Jupiter sub-sub (KP1 pp.71–74)',
+    top && lordStr(top.lords) === 'Su-Ve-Ke-Ju',
+    top ? lordStr(top.lords) : 'no candidate',
+  );
+  check(
+    'Book 1932 case: lagna inside Simha 26°19′47″–26°26′',
+    top &&
+      top.lagnaLongitude >= sign(5, dms(26, 19, 47)) &&
+      top.lagnaLongitude <= sign(5, dms(26, 26)),
+    top?.lagnaLongitude.toFixed(4),
+  );
+  check(
+    'Book 1932 case: suggested time within 2 minutes of 6:32:52',
+    top && Math.abs(secs(top.suggested) - secs('1932-09-07T06:32:52')) <= 120,
+    top?.suggested,
+  );
+  check(
+    'Every candidate has RP star and sub lords, is not rejected, and lies in the window',
+    book.candidates.every(
+      (c) =>
+        c.checks.star && c.checks.sub && !c.checks.retrograde && Math.abs(c.offsetMinutes) <= 30,
+    ) && book.candidates.length <= KP_RECTIFY.maxCandidates,
+  );
+  check(
+    'Outside war time only the recorded clock is used',
+    book.warTime === null && book.candidates.every((c) => c.clock === 'recorded'),
+  );
+
+  // A recorded time whose own lagna lords are the RPs fits.
+  const at = localToUtc('1980-03-15T08:20', 'Asia/Kolkata');
+  const own = kpLords(kpLagna(at, 26.9124, 75.7873));
+  const fits = run('1980-03-15T08:20', [own.star, own.sign, own.sub, own.subSub], 26.9124, 75.7873);
+  check(
+    'A time whose lagna lords are the RPs is judged to fit',
+    fits.recorded.verdict === 'fits' && fits.recorded.checks.sign && fits.recorded.checks.sub,
+    `${fits.recorded.verdict} ${lordStr(fits.recorded.lords)}`,
+  );
+
+  // War time (KP4 pp.71–73): saved 10:00 reads as +06:30; if the family meant standard IST the
+  // true moment is an hour later in UTC. RPs taken from that later moment pick the IST reading.
+  const ist = Date.parse('1943-05-10T10:00:00Z') - 330 * 60_000;
+  const t = kpLords(kpLagna(ist, 19.076, 72.8777));
+  const war = run('1943-05-10T10:00', [t.star, t.sign, t.sub, t.subSub], 19.076, 72.8777);
+  const best = war.candidates[0];
+  check(
+    'War-time birth: both clocks tested and standard IST picked when the RPs point to it',
+    war.warTime !== null &&
+      best?.clock === 'war-standard' &&
+      Math.abs(best.offsetMinutes) <= 2 &&
+      best.profileTime.startsWith('1943-05-10T11:0'),
+    best ? `${best.clock} ${best.suggested} saved as ${best.profileTime}` : 'none',
+  );
+  check(
+    'Rectification notes are bilingual',
+    KP_RECTIFY_NOTES.every((n) => n.text && n.textHi),
+  );
+}
+
+// ── KP horary by number (KP1 pp.260–265; KP5; KP6) ──
+{
+  const t = kpHoraryTable();
+  check('Horary table has 249 parts', t.length === KP_HORARY.count, `${t.length}`);
+  const near = (a: number, b: number) => Math.abs(a - b) < 1e-5;
+  check(
+    'Parts tile the zodiac with no gap',
+    t.every((p, i) => near(p.end, i < t.length - 1 ? t[i + 1].start : 360)) && t[0].start === 0,
+  );
+  check(
+    'Six subs are split at a sign edge, each piece inside one sign',
+    t.filter(
+      (p, i) => i > 0 && p.lords.star === t[i - 1].lords.star && p.lords.sub === t[i - 1].lords.sub,
+    ).length === 6 &&
+      t.every((p) => Math.floor(p.start / 30 + 1e-9) === Math.floor(p.end / 30 - 1e-9)),
+  );
+  const one = horaryPart(1);
+  const ten = horaryPart(10);
+  const last = horaryPart(249);
+  check(
+    'Number 1 = 0° Mesha Ke/Ke, 10 = 13°20′ Ve/Ve, 249 = Meena 27°53′20″ Me/Sa (standard KP table)',
+    one.start === 0 &&
+      one.lords.star === 'Ke' &&
+      one.lords.sub === 'Ke' &&
+      near(ten.start, dms(13, 20)) &&
+      ten.lords.star === 'Ve' &&
+      ten.lords.sub === 'Ve' &&
+      near(last.start, sign(12, dms(27, 53, 20))) &&
+      last.lords.star === 'Me' &&
+      last.lords.sub === 'Sa',
+  );
+  const base = {
+    utcMs: Date.parse('2026-12-10T11:00:00Z'),
+    latitude: 26.9124,
+    longitude: 75.7873,
+    timeZone: 'Asia/Kolkata',
+    place: { id: '1269515', name: 'Jaipur, Rajasthan' },
+  };
+  const job = KP_HORARY_TOPICS.find((x) => x.matter === 'job')!;
+  const self = kpHorary({ ...base, number: 108, topic: job, relation: KP_HORARY_RELATIONS[0] })!;
+  check(
+    'Horary lagna sits at the start of the number’s part; cusp 7 is opposite',
+    near(self.chart.cusps[0].longitude, horaryPart(108).start) &&
+      near(self.chart.cusps[6].longitude, (horaryPart(108).start + 180) % 360) &&
+      self.chart.cusps[0].lords.sub === horaryPart(108).lords.sub,
+    `${self.chart.cusps[0].sign} ${self.chart.cusps[0].degree}`,
+  );
+  const spouse = KP_HORARY_RELATIONS.find((r) => r.key === 'spouse')!;
+  const forSpouse = kpHorary({ ...base, number: 108, topic: job, relation: spouse })!;
+  check(
+    'Spouse’s job is read from the 4th (10th from the 7th), favourable houses rotated',
+    forSpouse.cusp === 4 && forSpouse.favourable.join() === '8,12,4,5',
+    `${forSpouse.cusp} ${forSpouse.favourable.join()}`,
+  );
+  const verdicts = new Set(
+    Array.from({ length: 249 }, (_, i) =>
+      KP_HORARY_TOPICS.map((topic) =>
+        kpHorary({ ...base, number: i + 1, topic, relation: KP_HORARY_RELATIONS[0] })!,
+      ),
+    )
+      .flat()
+      .map((h) => {
+        const ok =
+          (h.verdict !== 'unclear' || !h.radical.ok) &&
+          (!h.retrograde.star || h.verdict === 'no' || h.verdict === 'unclear') &&
+          (h.verdict !== 'yes' || (h.promise.status === 'promised' && !h.retrograde.csl));
+        if (!ok)
+          check(`Horary verdict rules hold for ${h.number} ${h.topic.matter}`, false, h.verdict);
+        return h.verdict;
+      }),
+  );
+  check(
+    'Verdict follows radicality, the retrograde test and the promise for all 249 × topics',
+    verdicts.size >= 3,
+    [...verdicts].join(', '),
+  );
+  check(
+    'Horary text is bilingual',
+    KP_HORARY_NOTES.every((n) => n.text && n.textHi) &&
+      KP_HORARY_TOPICS.every((x) => x.titleHi && x.noteHi) &&
+      KP_HORARY_RELATIONS.every((r) => r.titleHi) &&
+      self.reasons.every((r) => r.text && r.textHi),
+  );
 }
 
 console.log(failed ? `\n${failed} KP check(s) failed` : '\nAll KP checks passed');

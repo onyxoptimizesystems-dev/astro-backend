@@ -80,13 +80,14 @@ export function positions(ms: number) {
   );
 }
 
-const kpLagna = (ms: number, lat: number, lon: number) =>
+/** Lagna on the KP ayanamsa. */
+export const kpLagna = (ms: number, lat: number, lon: number) =>
   norm360(tropicalAscendant(ms, lat, lon) - krishnamurtiAyanamsa(ms));
 const kpMoon = (ms: number) =>
   norm360(grahaState('Mo', ms).longitude + lahiriAyanamsa(ms) - krishnamurtiAyanamsa(ms));
 
 /** The weekday lord, counting the day from sunrise. */
-function dayLordAt(ms: number, input: KpRulingInput): { lord: GrahaCode; date: string } {
+export function dayLordAt(ms: number, input: KpRulingInput): { lord: GrahaCode; date: string } {
   const date = zoneDate(ms, input.timeZone);
   const rise = sunTimes(date, input).rise;
   const day = rise !== null && ms < rise ? previousDate(date) : date;

@@ -17,6 +17,7 @@ import {
   AstroChatDto,
   CreateBirthProfileDto,
   KundaliReportLinkDto,
+  KpRectifyQueryDto,
   KpTimelineQueryDto,
   TransitQueryDto,
   UpdateBirthProfileDto,
@@ -136,6 +137,19 @@ export class AstrologyProfilesController {
     @Query() query: KpTimelineQueryDto,
   ) {
     return this.kp.timeline(user, profileId, query.matter);
+  }
+
+  @Get(':profileId/kp/rectify')
+  @ApiOperation({
+    summary:
+      'KP birth-time check: lagna times within ?windowMinutes= of the saved time whose lords fit the Ruling Planets now (at ?latitude=&longitude=, ?placeId= or the birthplace)',
+  })
+  getKpRectify(
+    @CurrentUser() user: AuthUser,
+    @Param('profileId', ParseUUIDPipe) profileId: string,
+    @Query() query: KpRectifyQueryDto,
+  ) {
+    return this.kp.rectify(user, profileId, query);
   }
 
   @Get(':profileId/varshphal')

@@ -174,7 +174,7 @@ export interface KpChart {
   /** Grahas placed in Placidus houses; each house labelled with its cusp sign. */
   chart: ChartView;
   /** Calculation choices to show next to the tables. */
-  notes: string[];
+  notes: KpText[];
 }
 
 /** A graha that signifies the matter's favourable houses, and how strongly. */
@@ -283,4 +283,147 @@ export interface KpRulingPlanets {
   lagnaWindows: KpLagnaWindow[];
   notes: KpText[];
   source: KpSource;
+}
+
+/** How one possible birth lagna agrees with the Ruling Planets and the native's birth star. */
+export interface KpRectifyChecks {
+  /** Lagna sign lord is a Ruling Planet. */
+  sign: boolean;
+  /** Lagna star lord is a Ruling Planet. */
+  star: boolean;
+  /** Lagna sub lord is a Ruling Planet. */
+  sub: boolean;
+  /** Lagna sub-sub lord is a Ruling Planet (tie-breaker). */
+  subSub: boolean;
+  /** Lagna sub lord shows the Moon's star or sign lord, itself or through its star lord. */
+  birthStar: boolean;
+  /** Lagna sub lord sits in a retrograde planet's star: such a lagna is rejected. */
+  retrograde: boolean;
+}
+
+/** Which clock a time was read on: as saved, or (war-time India) as standard IST. */
+export type KpRectifyClock = 'recorded' | 'war-standard';
+
+/** A stretch of birth time whose lagna lords fit the Ruling Planets. */
+export interface KpRectifyCandidate {
+  clock: KpRectifyClock;
+  /** Wall-clock times on that clock, YYYY-MM-DDTHH:mm:ss. */
+  start: string;
+  end: string;
+  /** The suggested moment: the middle of the best sub-sub inside the stretch (an RP not already used). */
+  suggested: string;
+  /** The suggested moment as it would be saved on the profile (the place's own clock). */
+  profileTime: string;
+  /** Suggested minus recorded, in minutes, on the same clock. */
+  offsetMinutes: number;
+  /** The saved time falls inside this stretch (same sign, star and sub lords). */
+  includesRecorded: boolean;
+  lords: KpLords;
+  /** Lagna degree at the suggested moment. */
+  lagnaLongitude: number;
+  lagnaSign: string;
+  checks: KpRectifyChecks;
+  /** Sign, star and sub RPs count 1 each; the sub-sub RP and the birth-star link 0.5 each. */
+  score: number;
+}
+
+/** "Is my birth time right?" by the Ruling Planets at the moment of asking. */
+export interface KpRectification {
+  profileId: string;
+  name: string;
+  recorded: {
+    /** As saved, YYYY-MM-DDTHH:mm:ss. */
+    time: string;
+    lagnaLongitude: number;
+    lagnaSign: string;
+    lords: KpLords;
+    checks: KpRectifyChecks;
+    score: number;
+    /** fits: no candidate scores higher; doubtful: a nearby time fits better. */
+    verdict: 'fits' | 'doubtful';
+  };
+  /** Ruling Planets used for the judgement. */
+  judgement: Pick<KpRulingPlanets, 'at' | 'timeZone' | 'place' | 'weekday' | 'rulers' | 'set'>;
+  windowMinutes: number;
+  /** Set when the birth fell in war-time India and both clocks were tested. */
+  warTime: KpText | null;
+  candidates: KpRectifyCandidate[];
+  notes: KpText[];
+  source: KpSource;
+}
+
+/** One of the 249 horary parts: a sub of a star, split again where it crosses a sign. */
+export interface KpHoraryPart {
+  number: number;
+  /** KP sidereal longitude where the part starts (the horary lagna), 0–360°. */
+  start: number;
+  /** Where it ends. */
+  end: number;
+  sign: string;
+  /** Sign, star and sub lords of the part (the sub-sub lord at its start). */
+  lords: KpLords;
+}
+
+/** Whose question it is: the houses are counted from this house (1 = the querent). */
+export interface KpHoraryRelation {
+  key: string;
+  title: string;
+  titleHi: string;
+  /** House of the chart that stands for this person. */
+  house: number;
+  source: KpSource;
+}
+
+/** yes: promised; delayed: promised with delay or obstacles; no: denied; unclear: the chart is not fit to judge. */
+export type KpHoraryVerdict = 'yes' | 'delayed' | 'no' | 'unclear';
+
+/** KP horary: a question answered from a number 1–249 and the sky at the moment of asking. */
+export interface KpHorary {
+  number: number;
+  topic: { matter: string; title: string; titleHi: string };
+  relation: Pick<KpHoraryRelation, 'key' | 'title' | 'titleHi' | 'house'>;
+  /** Local date and time of judgement, YYYY-MM-DDTHH:MM. */
+  at: string;
+  timeZone: string;
+  place: { id: string; name: string };
+  /** The lagna the number gives. */
+  lagna: KpHoraryPart;
+  /** Cusps from the number at the place; grahas for the moment of judgement. */
+  chart: KpChart;
+  /** Main cusp and houses after counting from the person's house. */
+  cusp: number;
+  favourable: number[];
+  negating: number[];
+  /** Does the Moon reflect the question? (radicality) */
+  radical: {
+    ok: boolean;
+    /** Moon and its star lord. */
+    lords: GrahaCode[];
+    /** Houses of the question they signify. */
+    houses: number[];
+    text: string;
+    textHi: string;
+  };
+  /** The cusp sub lord read as in a natal promise. */
+  promise: KpPromise;
+  /** Horary test: the cusp sub lord is retrograde (delay) or in a retrograde planet's star (fails). */
+  retrograde: { csl: boolean; star: boolean };
+  verdict: KpHoraryVerdict;
+  summary: string;
+  summaryHi: string;
+  reasons: KpText[];
+  /** Ruling Planets at judgement. */
+  rulers: KpRuler[];
+  set: GrahaCode[];
+  /** Significators of the favourable houses that are also Ruling Planets, strongest RP first. */
+  fruitful: GrahaCode[];
+  notes: KpText[];
+  source: KpSource;
+}
+
+/** Topics and relations the horary screen offers, bundled into the app. */
+export interface KpHoraryOptions {
+  count: number;
+  topics: Pick<KpHouseGroup, 'matter' | 'title' | 'titleHi' | 'note' | 'noteHi'>[];
+  relations: KpHoraryRelation[];
 }

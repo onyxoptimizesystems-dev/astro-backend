@@ -13,6 +13,7 @@ import { AstrologyKundaliService } from './services/astrology-kundali.service';
 import { AstrologyPanchangService } from './services/astrology-panchang.service';
 import { AstrologyProfilesService } from './services/astrology-profiles.service';
 import { AstrologyKpService } from './services/astrology-kp.service';
+import { AstrologyKpHoraryService } from './services/astrology-kp-horary.service';
 import { AstrologyKpRulingService } from './services/astrology-kp-ruling.service';
 import { AstrologyTransitService } from './services/astrology-transit.service';
 import { AstrologyVarshphalService } from './services/astrology-varshphal.service';
@@ -38,6 +39,7 @@ import { PlacesService } from './services/places.service';
     AstrologyTransitService,
     AstrologyKpService,
     AstrologyKpRulingService,
+    AstrologyKpHoraryService,
     AstrologyVarshphalService,
     AstrologyPanchangService,
     AstrologyReportService,

@@ -190,18 +190,41 @@ export function houseSignificators(planets: KpPlanetSignificator[]): KpHouseSign
   });
 }
 
-export function kpChart(input: KpInput): KpChart {
-  const { utcMs } = input;
-  const ayanamsa = krishnamurtiAyanamsa(utcMs);
-  const shift = lahiriAyanamsa(utcMs) - ayanamsa;
-  const cusps = tropicalPlacidusCusps(utcMs, input.latitude, input.longitude).map((c) =>
-    norm360(c - ayanamsa),
-  );
-  const states = GRAHA_ORDER.map((code) => {
+/** A graha's KP sidereal longitude and motion at one moment. */
+export interface KpGrahaState {
+  code: GrahaCode;
+  longitude: number;
+  retrograde: boolean;
+}
+
+/** All nine grahas on the KP ayanamsa at one moment. */
+export function kpGrahaStates(utcMs: number): KpGrahaState[] {
+  const shift = lahiriAyanamsa(utcMs) - krishnamurtiAyanamsa(utcMs);
+  return GRAHA_ORDER.map((code) => {
     const s = grahaState(code, utcMs);
     return { code, longitude: norm360(s.longitude + shift), retrograde: s.speed < 0 };
   });
+}
 
+export function kpChart(input: KpInput): KpChart {
+  const { utcMs } = input;
+  const ayanamsa = krishnamurtiAyanamsa(utcMs);
+  const cusps = tropicalPlacidusCusps(utcMs, input.latitude, input.longitude).map((c) =>
+    norm360(c - ayanamsa),
+  );
+  return kpChartFrom(input, ayanamsa, cusps, kpGrahaStates(utcMs));
+}
+
+/**
+ * A KP chart from given cusps and graha positions. Natal charts take both from the birth moment;
+ * a horary chart takes its cusps from the number and its grahas from the moment of judgement.
+ */
+export function kpChartFrom(
+  input: Pick<KpInput, 'profileId' | 'name'>,
+  ayanamsa: number,
+  cusps: number[],
+  states: KpGrahaState[],
+): KpChart {
   const cuspRows: KpCusp[] = cusps.map((lon, i) => ({
     house: i + 1,
     longitude: round(lon),
@@ -249,6 +272,6 @@ export function kpChart(input: KpInput): KpChart {
         retrograde: s.retrograde,
       })),
     },
-    notes: KP_NOTES,
+    notes: KP_NOTES.map((n) => ({ ...n })),
   };
 }

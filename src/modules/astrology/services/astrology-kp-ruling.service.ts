@@ -6,7 +6,7 @@ import { localToUtc, zoneFromLongitude } from '../engine/time.utils';
 import { KpRulingPlanets } from '../interfaces/kp.interface';
 import { PlacesService } from './places.service';
 
-interface JudgedPlace {
+export interface JudgedPlace {
   id: string;
   name: string;
   latitude: number;
@@ -16,17 +16,17 @@ interface JudgedPlace {
 
 /**
  * KP Ruling Planets where and when the question is judged: the device location if sent (named
- * after the nearest known place), else a place id, else Jaipur; now unless a time is given.
+ * after the nearest known place), else a place id, else the caller's fallback or Jaipur; now
+ * unless a time is given.
  * Pure maths, nothing stored.
  */
 @Injectable()
 export class AstrologyKpRulingService {
   constructor(private readonly places: PlacesService) {}
 
-  async at(query: KpRulingQueryDto): Promise<KpRulingPlanets> {
-    const place = await this.resolvePlace(query);
-    const utcMs = query.at ? localToUtc(query.at, place.timezone) : Date.now();
-    if (Number.isNaN(utcMs)) throw new BadRequestException(`Invalid time: ${query.at}`);
+  /** `fallback` replaces Jaipur when neither a location nor a place id is sent. */
+  async at(query: KpRulingQueryDto, fallback?: JudgedPlace): Promise<KpRulingPlanets> {
+    const { place, utcMs } = await this.judgement(query, fallback);
     return kpRulingPlanets({
       utcMs,
       latitude: place.latitude,
@@ -36,7 +36,18 @@ export class AstrologyKpRulingService {
     });
   }
 
-  private async resolvePlace(q: KpRulingQueryDto): Promise<JudgedPlace> {
+  /** Where and when a question is judged: the resolved place and the UTC moment. */
+  async judgement(
+    query: KpRulingQueryDto,
+    fallback?: JudgedPlace,
+  ): Promise<{ place: JudgedPlace; utcMs: number }> {
+    const place = await this.resolvePlace(query, fallback);
+    const utcMs = query.at ? localToUtc(query.at, place.timezone) : Date.now();
+    if (Number.isNaN(utcMs)) throw new BadRequestException(`Invalid time: ${query.at}`);
+    return { place, utcMs };
+  }
+
+  private async resolvePlace(q: KpRulingQueryDto, fallback?: JudgedPlace): Promise<JudgedPlace> {
     const label = (p: { name: string; region?: string | null }) =>
       [p.name, p.region].filter(Boolean).join(', ');
     if (q.latitude !== undefined && q.longitude !== undefined) {
@@ -53,6 +64,7 @@ export class AstrologyKpRulingService {
         timezone: near?.timezone ?? zoneFromLongitude(q.longitude),
       };
     }
+    if (!q.placeId && fallback) return fallback;
     const id = q.placeId ?? DAILY_PANCHANG.defaultPlaceId;
     const place = await this.places.findById(id);
     if (!place) throw new NotFoundException(`Place ${id} not found`);
