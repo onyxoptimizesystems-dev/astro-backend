@@ -14,3 +14,4 @@ export * from './milan.constant';
 export * from './yoga.constant';
 export * from './dasha.constant';
 export * from './names-hi.constant';
+export * from './lal-kitab.constant';

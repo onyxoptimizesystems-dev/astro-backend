@@ -25,6 +25,7 @@ import {
 } from '../dto';
 import { AstrologyChatService } from '../services/astrology-chat.service';
 import { AstrologyKpService } from '../services/astrology-kp.service';
+import { AstrologyLalKitabService } from '../services/astrology-lal-kitab.service';
 import { AstrologyKundaliService } from '../services/astrology-kundali.service';
 import { AstrologyProfilesService } from '../services/astrology-profiles.service';
 import { AstrologyReportService } from '../services/astrology-report.service';
@@ -40,6 +41,7 @@ export class AstrologyProfilesController {
     private readonly kundali: AstrologyKundaliService,
     private readonly transit: AstrologyTransitService,
     private readonly kp: AstrologyKpService,
+    private readonly lalKitab: AstrologyLalKitabService,
     private readonly varshphal: AstrologyVarshphalService,
     private readonly reports: AstrologyReportService,
     private readonly chat: AstrologyChatService,
@@ -150,6 +152,15 @@ export class AstrologyProfilesController {
     @Query() query: KpRectifyQueryDto,
   ) {
     return this.kp.rectify(user, profileId, query);
+  }
+
+  @Get(':profileId/lal-kitab')
+  @ApiOperation({
+    summary:
+      'Lal Kitab chart: fixed houses, pakka ghar, uchch/neech, aspects and relations, sleeping houses, masnui, chart kinds, rin pitri, fortune planet',
+  })
+  getLalKitab(@CurrentUser() user: AuthUser, @Param('profileId', ParseUUIDPipe) profileId: string) {
+    return this.lalKitab.forProfile(user, profileId);
   }
 
   @Get(':profileId/varshphal')
