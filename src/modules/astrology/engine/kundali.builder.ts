@@ -1,5 +1,5 @@
 /**
- * Builds the full Kundali (D1, Chandra, D9, dasha, doshas, panchang, avakhada, ghatak,
+ * Builds the full Kundali (D1, Chandra, D9, dasha, yogas, doshas, panchang, avakhada, ghatak,
  * friendship, chalit, shodashvarga, karakamsha, ashtakavarga, Lal Kitab chart, Shad Bala) for
  * one birth moment and place.
  * Pure — no Nest, DB or HTTP — so scripts and tests can call it directly.
@@ -8,24 +8,32 @@ import {
   GRAHA_ORDER,
   GrahaCode,
   LAL_KITAB_FIRST_SIGN,
-  MANGLIK_HOUSES,
   NAKSHATRA_SPAN,
   NAKSHATRAS,
-  PREDICTION_NOTES,
   SHADBALA_GRAHAS,
   ShadbalaGraha,
   SIGNS,
 } from '../constants';
-import { Dosha, Kundali, PlanetPosition } from '../interfaces/kundali.interface';
+import { Kundali, PlanetPosition } from '../interfaces/kundali.interface';
+import { DOSHA_ADVICE } from '../knowledge/kundali-doshas.data';
+import { KUNDALI_YOGAS, YOGA_NOTES } from '../knowledge/kundali-yogas.data';
 import { avakhada, ghatak } from './avakhada.engine';
 import { chart, houseFrom, navamsaOf, position, signOf, withCombustion } from './chart.utils';
 import { vimshottari } from './dasha.engine';
-import { GrahaState, grahaState, lahiriAyanamsa, norm360 } from './ephemeris.engine';
+import { dashaMeanings } from './dasha-meaning.engine';
+import { findDoshas } from './dosha.engine';
+import { GrahaState, grahaState, lahiriAyanamsa } from './ephemeris.engine';
+import { kundaliFacts } from './kundali-facts.builder';
+import { findYogas } from './yoga.engine';
+import { yoginiDasha } from './yogini.engine';
 import { friendship } from './friendship.engine';
 import { divisionalSections } from './divisional.builder';
 import { siderealAscendant, siderealMidheaven } from './lagna.engine';
 import { panchangAt } from './panchang.engine';
+import { PREDICTION_NOTES } from '../knowledge/kundali-areas.data';
+import { houseReadings } from './house-reading.engine';
 import { predictions } from './prediction.engine';
+import { remedies } from './remedy.engine';
 import { shadbala } from './shadbala.engine';
 
 export interface BirthInput {
@@ -36,54 +44,6 @@ export interface BirthInput {
   latitude: number;
   longitude: number;
   timeZone: string;
-}
-
-function doshas(byCode: Map<GrahaCode, GrahaState>, ascSign: number, nowMs: number): Dosha[] {
-  const sign = (c: GrahaCode) => signOf(byCode.get(c)!.longitude);
-  const moonSign = sign('Mo');
-
-  const marsFromLagna = houseFrom(ascSign, sign('Ma'));
-  const marsFromMoon = houseFrom(moonSign, sign('Ma'));
-  const manglik = MANGLIK_HOUSES.includes(marsFromLagna);
-  const manglikNote =
-    `Mars in house ${marsFromLagna} from the lagna and ${marsFromMoon} from the Moon` +
-    (manglik
-      ? ' — Manglik.'
-      : MANGLIK_HOUSES.includes(marsFromMoon)
-        ? ' — mild (from the Moon only).'
-        : ' — not Manglik.');
-
-  const rahu = byCode.get('Ra')!.longitude;
-  const sides = (['Su', 'Mo', 'Ma', 'Me', 'Ju', 'Ve', 'Sa'] as GrahaCode[]).map(
-    (c) => norm360(byCode.get(c)!.longitude - rahu) < 180,
-  );
-  const kaalSarp = sides.every(Boolean) || sides.every((s) => !s);
-
-  const saturnNow = signOf(grahaState('Sa', nowMs).longitude);
-  const fromMoon = houseFrom(moonSign, saturnNow);
-  const phase = {
-    12: 'rising (first) phase',
-    1: 'peak (second) phase',
-    2: 'setting (third) phase',
-  }[fromMoon];
-
-  return [
-    { name: 'Manglik', present: manglik, note: manglikNote },
-    {
-      name: 'Kaal Sarp',
-      present: kaalSarp,
-      note: kaalSarp
-        ? 'All seven grahas sit on one side of the Rahu–Ketu axis.'
-        : 'Grahas fall on both sides of the Rahu–Ketu axis.',
-    },
-    {
-      name: 'Sade Sati',
-      present: !!phase,
-      note: phase
-        ? `Saturn now transits ${SIGNS[saturnNow - 1]}, house ${fromMoon} from the Moon — ${phase}.`
-        : `Saturn now transits ${SIGNS[saturnNow - 1]}, house ${fromMoon} from the Moon — not in Sade Sati.`,
-    },
-  ];
 }
 
 export function buildKundali(input: BirthInput, nowMs = Date.now()): Kundali {
@@ -130,6 +90,8 @@ export function buildKundali(input: BirthInput, nowMs = Date.now()): Kundali {
     friendship: grahaFriendship,
   });
   const dashas = vimshottari(moon.longitude, utcMs, nowMs, input.timeZone);
+  const facts = kundaliFacts(planets, ascSign);
+  const doshas = findDoshas(facts, input, nowMs);
 
   return {
     profileId: input.profileId,
@@ -152,7 +114,11 @@ export function buildKundali(input: BirthInput, nowMs = Date.now()): Kundali {
     ...divisional,
     shadbala: strength,
     dashas,
-    doshas: doshas(byCode, ascSign, nowMs),
+    yogini: yoginiDasha(moon.longitude, utcMs, nowMs, input.timeZone),
+    dashaMeanings: dashaMeanings(facts),
+    doshas,
+    yogas: findYogas(KUNDALI_YOGAS, facts),
+    yogaNotes: [...YOGA_NOTES, DOSHA_ADVICE],
     predictions: predictions({
       ascSign,
       planets,
@@ -160,6 +126,9 @@ export function buildKundali(input: BirthInput, nowMs = Date.now()): Kundali {
       sarva: divisional.ashtakavarga.sarva,
       dashas,
     }),
-    predictionNotes: PREDICTION_NOTES,
+    predictionNotes: PREDICTION_NOTES.map((n) => n.en),
+    predictionNotesHi: PREDICTION_NOTES.map((n) => n.hi),
+    houseReadings: houseReadings(facts),
+    remedies: remedies({ facts, doshas, shadbala: strength.rows, dashas }),
   };
 }

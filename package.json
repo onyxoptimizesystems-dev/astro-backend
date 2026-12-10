@@ -25,9 +25,11 @@
     "export:vastu-app": "ts-node -r tsconfig-paths/register scripts/export-vastu-app-data.ts",
     "export:astrology-app": "ts-node -r tsconfig-paths/register scripts/export-astrology-app-data.ts",
     "export:prashna-app": "ts-node -r tsconfig-paths/register scripts/export-prashna-app-data.ts",
+    "test:kundali": "ts-node -r tsconfig-paths/register scripts/kundali-yoga-checks.ts",
     "test:prashna": "ts-node -r tsconfig-paths/register scripts/prashna-book-examples.ts",
     "import:places": "ts-node -r tsconfig-paths/register scripts/import-geonames-places.ts",
-    "token:app": "ts-node -r tsconfig-paths/register scripts/app-dev-token.ts"
+    "token:app": "ts-node -r tsconfig-paths/register scripts/app-dev-token.ts",
+    "test:kp": "ts-node -r tsconfig-paths/register scripts/kp-checks.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",

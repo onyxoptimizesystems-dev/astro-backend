@@ -8,6 +8,7 @@ import { KUNDALI_REPORT_LINK } from '../constants';
 import { buildKundali } from '../engine/kundali.builder';
 import { ReportLink } from '../interfaces/report.interface';
 import { buildKundaliReportPdf } from '../report/kundali-report.pdf';
+import { REPORT_LANGS, type ReportLang } from '../report/report-i18n';
 import { AstrologyProfilesService } from './astrology-profiles.service';
 
 interface ReportTokenPayload {
@@ -15,6 +16,8 @@ interface ReportTokenPayload {
   sub: string;
   uid: string;
   role: UserRole;
+  /** Report language (absent on links signed before Hindi reports: English). */
+  lang?: ReportLang;
 }
 
 export interface KundaliPdf {
@@ -35,9 +38,13 @@ export class AstrologyReportService {
     this.secret = jwtCfg.accessSecret + KUNDALI_REPORT_LINK.secretSuffix;
   }
 
-  async createLink(user: AuthUser, profileId: string): Promise<ReportLink> {
+  async createLink(
+    user: AuthUser,
+    profileId: string,
+    lang: ReportLang = 'en',
+  ): Promise<ReportLink> {
     await this.profiles.findAccessible(user, profileId);
-    const payload: ReportTokenPayload = { sub: profileId, uid: user.id, role: user.role };
+    const payload: ReportTokenPayload = { sub: profileId, uid: user.id, role: user.role, lang };
     const token = await this.jwt.signAsync(payload, {
       secret: this.secret,
       expiresIn: KUNDALI_REPORT_LINK.ttlSeconds,
@@ -56,6 +63,7 @@ export class AstrologyReportService {
       throw new UnauthorizedException('This report link is invalid or has expired');
     }
     // Access is re-checked, so a link stops working if the profile is removed or shared access ends.
+    // The chart is built from the profile as it is now, so an edited profile prints its new chart.
     const p = await this.profiles.findAccessible({ id: claims.uid, role: claims.role }, claims.sub);
     const kundali = buildKundali({
       profileId: p.id,
@@ -70,12 +78,14 @@ export class AstrologyReportService {
       place: p.place,
       timezone: p.timezone,
       generatedAt: new Date(),
+      lang: REPORT_LANGS.includes(claims.lang as ReportLang) ? claims.lang : 'en',
     });
     const slug =
       p.name
         .replace(/[^\w]+/g, '-')
         .replace(/^-|-$/g, '')
         .toLowerCase() || 'kundali';
-    return { fileName: `kundali-${slug}.pdf`, pdf };
+    const suffix = claims.lang === 'hi' ? '-hi' : '';
+    return { fileName: `kundali-${slug}${suffix}.pdf`, pdf };
   }
 }

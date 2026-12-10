@@ -6,6 +6,7 @@ import {
   ChartCode,
   DASHA_ORDER,
   DASHA_TOTAL_YEARS,
+  GRAHA_ASPECTS,
   GRAHA_ORDER,
   GRAHAS,
   GrahaCode,
@@ -18,8 +19,13 @@ import {
 import {
   KpChart,
   KpCusp,
+  KpAgencyVia,
+  KpChainLink,
+  KpFourFold,
   KpHouseSignificator,
   KpLords,
+  KpNodeAgency,
+  KpNodeAgent,
   KpPlanet,
   KpPlanetSignificator,
 } from '../interfaces/kp.interface';
@@ -70,28 +76,106 @@ export function placidusHouse(cusps: number[], lon: number): number {
   return i < 0 ? 1 : i + 1;
 }
 
-/** Four-level significators of each graha from the cusps and graha longitudes. */
-export function kpSignificators(
-  cusps: number[],
-  grahas: { code: GrahaCode; longitude: number }[],
-): KpPlanetSignificator[] {
+type GrahaPos = { code: GrahaCode; longitude: number };
+const isNode = (g: GrahaCode): g is 'Ra' | 'Ke' => g === 'Ra' || g === 'Ke';
+const uniq = (xs: number[]) => [...new Set(xs)];
+
+/**
+ * Whether graha `code` in sign `from` aspects sign `to` (Parashari: 7th for all; Mars 4/8,
+ * Jupiter 5/9, Saturn 3/10). `specialOnly` keeps just those special aspects, as Ketu needs.
+ */
+export const aspects = (code: GrahaCode, from: number, to: number, specialOnly: boolean) =>
+  (GRAHA_ASPECTS[code] ?? [])
+    .filter((h) => !specialOnly || h !== 7)
+    .includes(((to - from + 12) % 12) + 1);
+
+/**
+ * Who Rahu and Ketu act for, strongest first (KP1 p.120, 162, 269–272; KP2 p.312–313):
+ * grahas conjoined (same sign), grahas aspecting them, their own star lord, then the lord of
+ * the sign they sit in (the agent rule). Ketu is weaker: it does not act
+ * for a conjoined graha and takes only the special aspects of Mars, Jupiter and Saturn.
+ * Each agent hands over the houses it occupies and owns.
+ */
+export function kpNodeAgency(cusps: number[], grahas: GrahaPos[]): KpNodeAgency[] {
   const houseOf = new Map(grahas.map((g) => [g.code, placidusHouse(cusps, g.longitude)]));
-  const signOfGraha = new Map(grahas.map((g) => [g.code, signOf(g.longitude)]));
+  const signOfG = new Map(grahas.map((g) => [g.code, signOf(g.longitude)]));
+  const starOf = new Map(grahas.map((g) => [g.code, kpLords(g.longitude).star]));
   const cuspLords = cusps.map((c) => SIGN_LORDS[signOf(c) - 1]);
-  /** Houses whose cusp sign the graha rules; a node borrows its sign lord's (agent rule). */
-  const owned = (g: GrahaCode): number[] => {
-    if (g === 'Ra' || g === 'Ke') return owned(SIGN_LORDS[signOfGraha.get(g)! - 1]);
-    return cuspLords.flatMap((lord, i) => (lord === g ? [i + 1] : []));
-  };
+  const ownedBy = (g: GrahaCode) => cuspLords.flatMap((lord, i) => (lord === g ? [i + 1] : []));
+  const housesOf = (g: GrahaCode) =>
+    isNode(g) ? [houseOf.get(g)!] : uniq([houseOf.get(g)!, ...ownedBy(g)]);
+  const planets = grahas.map((g) => g.code).filter((g) => !isNode(g));
+
+  return (['Ra', 'Ke'] as const).map((node) => {
+    const sign = signOfG.get(node)!;
+    const ketu = node === 'Ke';
+    const picks: [KpAgencyVia, GrahaCode[]][] = [
+      ['conjunction', ketu ? [] : planets.filter((g) => signOfG.get(g) === sign)],
+      [
+        'aspect',
+        planets.filter((g) => signOfG.get(g) !== sign && aspects(g, signOfG.get(g)!, sign, ketu)),
+      ],
+      ['star-lord', [starOf.get(node)!]],
+      ['sign-lord', [SIGN_LORDS[sign - 1]]],
+    ];
+    // A graha linked in more than one way is listed once, under its strongest link.
+    const seen = new Set<GrahaCode>();
+    const agents: KpNodeAgent[] = picks.flatMap(([via, gs]) =>
+      gs
+        .filter((graha) => !seen.has(graha) && seen.add(graha))
+        .map((graha) => ({ via, graha, houses: housesOf(graha) })),
+    );
+    return { node, agents };
+  });
+}
+
+/**
+ * Four-level significators of each graha from the cusps and graha longitudes. A node "owns"
+ * the houses of the grahas it acts for (see kpNodeAgency).
+ */
+export function kpSignificators(cusps: number[], grahas: GrahaPos[]): KpPlanetSignificator[] {
+  const houseOf = new Map(grahas.map((g) => [g.code, placidusHouse(cusps, g.longitude)]));
+  const starOf = new Map(grahas.map((g) => [g.code, kpLords(g.longitude).star]));
+  const cuspLords = cusps.map((c) => SIGN_LORDS[signOf(c) - 1]);
+  const agency = new Map(kpNodeAgency(cusps, grahas).map((n) => [n.node, n.agents]));
+  const owned = (g: GrahaCode): number[] =>
+    isNode(g)
+      ? uniq(agency.get(g)!.flatMap((a) => a.houses)).filter((h) => h !== houseOf.get(g))
+      : cuspLords.flatMap((lord, i) => (lord === g ? [i + 1] : []));
 
   return grahas.map((g) => {
-    const star = kpLords(g.longitude).star;
+    const star = starOf.get(g.code)!;
     return {
       graha: g.code,
       a: [houseOf.get(star)!],
       b: [houseOf.get(g.code)!],
       c: owned(star),
       d: owned(g.code),
+      noneInStar: !grahas.some((x) => starOf.get(x.code) === g.code),
+    };
+  });
+}
+
+/** All houses a graha signifies, strongest level first. */
+const allHouses = (p: KpPlanetSignificator) => uniq([...p.a, ...p.b, ...p.c, ...p.d]);
+
+/** Each graha read through itself, its star lord, sub lord and sub-sub lord (KP4). */
+export function kpFourFold(
+  grahas: GrahaPos[],
+  significators: KpPlanetSignificator[],
+): KpFourFold[] {
+  const by = new Map(significators.map((p) => [p.graha, allHouses(p)]));
+  return grahas.map((g) => {
+    const l = kpLords(g.longitude);
+    const links: [KpChainLink['level'], GrahaCode][] = [
+      ['planet', g.code],
+      ['star', l.star],
+      ['sub', l.sub],
+      ['subSub', l.subSub],
+    ];
+    return {
+      graha: g.code,
+      chain: links.map(([level, graha]) => ({ level, graha, houses: by.get(graha) ?? [] })),
     };
   });
 }
@@ -152,6 +236,8 @@ export function kpChart(input: KpInput): KpChart {
     ],
     planetSignificators,
     houseSignificators: houseSignificators(planetSignificators),
+    nodeAgency: kpNodeAgency(cusps, states),
+    fourFold: kpFourFold(states, planetSignificators),
     chart: {
       ascSign: houseSigns[0],
       ascSignName: SIGNS[houseSigns[0] - 1],

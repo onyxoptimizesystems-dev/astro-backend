@@ -109,7 +109,7 @@ function pairYoga(c: TajakaConnection, lagnaLord: GrahaCode, karyesha: GrahaCode
       effect: 'opposes',
       text: `${pair} have already separated by ${c.orb}°. The best moment for this matter may have passed.`,
       textHi: `${pairHi} ${c.orb}° से अलग हो चुके हैं। इस कार्य का सर्वोत्तम समय शायद निकल चुका है।`,
-      source: src('Ch. IV st.56'),
+      source: src('Ch. IV st.56', 199),
     };
   }
   const poorna = c.kind === 'poorna';
@@ -213,7 +213,7 @@ export function tajakaYogas(c: PrashnaChart, lagnaLord: GrahaCode, karyesha: Gra
             `strengthening the link (grade ${grade}).` +
             (weak ? ' The planets are not well placed, so the help is modest.' : ''),
           textHi: `चंद्रमा भी इस संबंध से जुड़ रहा है, जिससे योग मज़बूत होता है (श्रेणी ${grade})।`,
-          source: src('Ch. IV st.61'),
+          source: src('Ch. IV st.61', 202),
         });
       }
     }
@@ -236,7 +236,7 @@ export function tajakaYogas(c: PrashnaChart, lagnaLord: GrahaCode, karyesha: Gra
             `${name(nakta.via)} links them. The matter may come through a go-between, with some delay.`,
           textHi: `लग्नेश और कार्येश सीधे नहीं मिलते, पर तेज़ ग्रह ${name(nakta.via)} उन्हें जोड़ता है। ` +
             'कार्य किसी मध्यस्थ के माध्यम से, कुछ देर से हो सकता है।',
-          source: src('Ch. IV st.57'),
+          source: src('Ch. IV st.57', 200),
         });
       }
       const yamaya = transfer(g, lagnaLord, karyesha, false);
@@ -256,7 +256,7 @@ export function tajakaYogas(c: PrashnaChart, lagnaLord: GrahaCode, karyesha: Gra
             'Help from a senior person or authority may bring the matter about, with some delay.',
           textHi: `लग्नेश और कार्येश दोनों धीमे ग्रह ${name(yamaya.via)} से जुड़ते हैं। ` +
             'किसी वरिष्ठ व्यक्ति की सहायता से, कुछ देर से कार्य हो सकता है।',
-          source: src('Ch. IV st.60'),
+          source: src('Ch. IV st.60', 201),
         });
       }
     }

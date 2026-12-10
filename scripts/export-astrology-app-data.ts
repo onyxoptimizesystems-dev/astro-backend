@@ -12,6 +12,9 @@ import dataSource from '../src/database/data-source';
 import { PLACE_SEARCH } from '../src/modules/astrology/constants';
 import { dailyPanchang } from '../src/modules/astrology/engine/daily-panchang.engine';
 import { kpChart } from '../src/modules/astrology/engine/kp.engine';
+import { kpPromise, kpPromises } from '../src/modules/astrology/engine/kp-promise.engine';
+import { kpTimeline } from '../src/modules/astrology/engine/kp-timeline.engine';
+import { KP_HOUSE_GROUPS } from '../src/modules/astrology/knowledge/kp-house-groups.data';
 import { buildKundali } from '../src/modules/astrology/engine/kundali.builder';
 import { kundliMilan, MilanSide } from '../src/modules/astrology/engine/milan.engine';
 import { localToUtc, zoneDate } from '../src/modules/astrology/engine/time.utils';
@@ -89,6 +92,7 @@ async function run(): Promise<void> {
       latitude: place.latitude,
       longitude: place.longitude,
       timezone: place.timezone,
+      isSelf: true,
     };
 
     mkdirSync(out, { recursive: true });
@@ -137,7 +141,26 @@ async function run(): Promise<void> {
       longitude: profile.longitude,
       timeZone: profile.timezone,
     };
-    write('sample-kp.json', kpChart({ ...birth, utcMs: birthUtcMs }));
+    const kp = kpChart({ ...birth, utcMs: birthUtcMs });
+    write('sample-kp.json', kp);
+    write('sample-kp-promises.json', kpPromises(kp, KP_HOUSE_GROUPS));
+    // One timeline per matter, keyed by matter; the mock serves the one asked for.
+    write(
+      'sample-kp-timelines.json',
+      Object.fromEntries(
+        KP_HOUSE_GROUPS.map((group) => [
+          group.matter,
+          kpTimeline({
+            chart: kp,
+            group,
+            status: kpPromise(kp, group).status,
+            birthMs: birthUtcMs,
+            nowMs: Date.now(),
+            timeZone: profile.timezone,
+          }),
+        ]),
+      ),
+    );
     // A few annual charts around the running varsha; the mock serves only these years.
     const running = currentVarshaYear(birthUtcMs, Date.now());
     write(
@@ -159,6 +182,7 @@ async function run(): Promise<void> {
       latitude: partnerPlace.latitude,
       longitude: partnerPlace.longitude,
       timezone: partnerPlace.timezone,
+      isSelf: false,
     };
     const milanSide = (p: typeof profile): MilanSide => {
       const k = buildKundali({

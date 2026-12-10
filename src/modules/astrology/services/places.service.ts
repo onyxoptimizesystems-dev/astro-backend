@@ -78,7 +78,11 @@ export class PlacesService {
   }
 
   /** Closest place to a point within `maxDegrees` (for a device location), or null. */
-  async nearest(latitude: number, longitude: number, maxDegrees: number): Promise<PlaceView | null> {
+  async nearest(
+    latitude: number,
+    longitude: number,
+    maxDegrees: number,
+  ): Promise<PlaceView | null> {
     const cosLat = Math.cos((latitude * Math.PI) / 180);
     const p = await this.places
       .createQueryBuilder('p')
@@ -90,10 +94,7 @@ export class PlacesService {
         lonMin: longitude - maxDegrees,
         lonMax: longitude + maxDegrees,
       })
-      .orderBy(
-        'POWER(p.latitude - :lat, 2) + POWER((p.longitude - :lon) * :cosLat, 2)',
-        'ASC',
-      )
+      .orderBy('POWER(p.latitude - :lat, 2) + POWER((p.longitude - :lon) * :cosLat, 2)', 'ASC')
       .setParameters({ lat: latitude, lon: longitude, cosLat })
       .limit(1)
       .getOne();

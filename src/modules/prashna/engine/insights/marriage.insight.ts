@@ -49,7 +49,8 @@ function pace(i: InsightInput): InsightItem {
   const quick = isQuick(i);
   const hurdles = hasHurdles(i);
   const label = { en: 'Pace', hi: 'गति' };
-  const s = src('PKV', undefined, MARRIAGE_PAGES);
+  const s = src('PKV', 317, MARRIAGE_PAGES);
+  const sQuick = src('PKV', 319, MARRIAGE_PAGES);
   if (quick && hurdles) {
     return item('MARRIAGE_PACE', label, { en: 'Quick start, some hurdles', hi: 'शीघ्र शुरुआत, कुछ बाधाएँ' }, {
       en: 'Some factors favour a quick match, others point to hurdles along the way.',
@@ -60,7 +61,7 @@ function pace(i: InsightInput): InsightItem {
     return item('MARRIAGE_PACE', label, { en: 'Quick', hi: 'शीघ्र' }, {
       en: 'A benefic placement for the 7th, or a well-supported Moon, favours things moving quickly.',
       hi: 'सप्तम के लिए शुभ ग्रह स्थिति, या समर्थित चंद्रमा, बात के जल्दी आगे बढ़ने के पक्ष में है।',
-    }, s);
+    }, sQuick);
   }
   if (hurdles) {
     return item('MARRIAGE_PACE', label, { en: 'Hurdles first', hi: 'पहले बाधाएँ' }, {
@@ -80,7 +81,7 @@ function prospects(i: InsightInput): InsightItem | null {
   return item('MARRIAGE_PROSPECTS', { en: 'After marriage', hi: 'विवाह के बाद' }, { en: 'Comfort and growth', hi: 'सुख और उन्नति' }, {
     en: 'Venus and the 7th lord are both in houses of growth (3, 6, 10, 11), which suggests comfort after marriage.',
     hi: 'शुक्र और सप्तमेश दोनों उपचय भावों (३, ६, १०, ११) में हैं, जो विवाह के बाद सुख का संकेत है।',
-  }, src('PKV', undefined, MARRIAGE_PAGES));
+  }, src('PKV', 319, MARRIAGE_PAGES));
 }
 
 function direction(i: InsightInput): InsightItem {
@@ -89,7 +90,7 @@ function direction(i: InsightInput): InsightItem {
   return item('MARRIAGE_DIRECTION', { en: "Other family's direction", hi: 'दूसरे परिवार की दिशा' }, dir, {
     en: `The rising sign, ${signName(sign)}, points to the ${dir.en.toLowerCase()}. A traditional hint only.`,
     hi: `लग्न राशि ${signName(sign)} ${dir.hi} दिशा की ओर संकेत करती है। यह केवल पारंपरिक संकेत है।`,
-  }, src('PKV', undefined, MARRIAGE_PAGES));
+  }, src('PKV', 321, MARRIAGE_PAGES));
 }
 
 /** T6: the Moon reaching the sign that holds the 7th lord counted from the aroodha. */
@@ -106,7 +107,7 @@ function moonMarker(i: InsightInput): InsightItem | null {
     { en: now ? 'Now' : `From ${day}`, hi: now ? 'अभी' : `${day} से` }, {
       en: `The book takes the Moon's passage through ${signName(sign)} (the sign holding the 7th lord counted from the aroodha) as a time when marriage matters come up.`,
       hi: `शास्त्र चंद्रमा के ${signName(sign)} राशि (आरूढ़ से सप्तमेश की राशि) में आने को विवाह की बात उठने का समय मानता है।`,
-    }, src('PKV', undefined, MARRIAGE_PAGES));
+    }, src('PKV', 320, MARRIAGE_PAGES));
 }
 
 export const marriageInsight = (i: InsightInput): CategoryInsight => ({

@@ -117,7 +117,8 @@ export class PrashnaQuestionsService {
   /** The querent's birth (Moon) sign from their own profile — "self" first, else the first one. */
   private async natalContext(user: AuthUser): Promise<NatalContext> {
     const profiles = await this.profiles.list(user);
-    const own = profiles.find((p) => p.relation === 'self') ?? profiles[0];
+    const own =
+      profiles.find((p) => p.isSelf) ?? profiles.find((p) => p.relation === 'self') ?? profiles[0];
     if (!own) return { moonSign: null, moonNakshatra: null };
     const profile = await this.profiles.findAccessible(user, own.id);
     const moon = grahaState('Mo', profile.birthUtc.getTime()).longitude;

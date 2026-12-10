@@ -135,7 +135,7 @@ export function lagnaSourceReason(c: Pick<PrashnaChart, 'lagnaSource' | 'lagnaIn
       text: `The lagna comes from the first letter "${c.lagnaInput}" of your question; the planets are as they stand now.`,
       textHi: `लग्न आपके प्रश्न के पहले अक्षर "${c.lagnaInput}" से लिया गया है; ग्रह अभी की स्थिति में हैं।`,
       effect: 'neutral',
-      source: { book: PT_BOOK, chapter: 'Ch. IV st.21-24', note: 'Page to confirm in expert review' },
+      source: { book: PT_BOOK, page: 180, chapter: 'Ch. IV st.21-24' },
     };
   }
   return null;

@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, PartialType } from '@nestjs/swagger';
 import { IsIn, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 import { BirthGender, BirthRelation } from '../entities/astrology-birth-profile.entity';
 
@@ -36,6 +36,9 @@ export class CreateBirthProfileDto {
   placeId: string;
 }
 
+/** PATCH body: any field of the create body. A new date, time or place recomputes the birth instant. */
+export class UpdateBirthProfileDto extends PartialType(CreateBirthProfileDto) {}
+
 /** What the app sees for a saved profile. */
 export class BirthProfileView {
   @ApiProperty() id: string;
@@ -47,4 +50,6 @@ export class BirthProfileView {
   @ApiProperty() latitude: number;
   @ApiProperty() longitude: number;
   @ApiProperty({ example: 'Asia/Kolkata' }) timezone: string;
+  @ApiProperty({ description: "The user's own chart, shown on Home (one per user)" })
+  isSelf: boolean;
 }

@@ -44,9 +44,31 @@ export function chartBrief(k: Kundali, meta: ChatContextMeta): string {
     );
   }
 
+  const yogini = k.yogini.find((y) => y.current);
+  const yAntar = yogini?.antardashas?.find((a) => a.current);
+  const prat = k.dashas
+    .find((d) => d.current)
+    ?.antardashas.find((a) => a.current)
+    ?.pratyantars?.find((p) => p.current);
+  if (prat) lines.push(`Running pratyantar: ${prat.planet} ${prat.start} to ${prat.end}`);
+  if (yogini)
+    lines.push(
+      `Running Yogini dasha: ${yogini.yogini} (${yogini.lord}) ${yogini.start} to ${yogini.end}` +
+        (yAntar ? `; antar ${yAntar.yogini} ${yAntar.start} to ${yAntar.end}` : ''),
+    );
+
   lines.push('', 'Doshas:');
-  for (const d of k.doshas)
-    lines.push(`- ${d.name}: ${d.present ? 'present' : 'absent'}. ${d.note}`);
+  for (const d of k.doshas) {
+    const why = d.reductions.map((r) => r.text).join(' ');
+    lines.push(`- ${d.name}: ${d.status}. ${d.note}${why ? ` Reduced because: ${why}` : ''}`);
+  }
+
+  lines.push('', 'Yogas (classical, D1):');
+  if (!k.yogas.length) lines.push('- none from the checked list');
+  for (const y of k.yogas)
+    lines.push(
+      `- ${y.name}${y.strong ? '' : ' (weak)'}: ${y.why} (${y.source.book}, ${y.source.chapter ?? ''})`,
+    );
 
   lines.push('', 'Shad Bala (rupas / required, rank):');
   for (const r of k.shadbala.rows) {
@@ -56,6 +78,28 @@ export function chartBrief(k: Kundali, meta: ChatContextMeta): string {
   }
 
   lines.push('', `Sarvashtakavarga by sign from Mesha: ${k.ashtakavarga.sarva.join(', ')}.`);
+
+  lines.push('', 'House readings (bhava phal): house, sign, where its lord sits, grahas in it:');
+  for (const h of k.houseReadings.houses) {
+    const occ = h.occupants.map((o) => `${o.name} (${o.text})`).join('; ');
+    lines.push(
+      `- House ${h.house} ${h.name} (${h.theme}), ${h.signName}: lord ${h.lordName} in house ${h.lordHouse}.` +
+        (occ ? ` In it: ${occ}` : ''),
+    );
+  }
+
+  lines.push('', 'Remedies the app suggests (graha: why; mantra; daan; fast; gemstone):');
+  if (!k.remedies.items.length) lines.push('- none linked; general practices only');
+  for (const r of k.remedies.items) {
+    lines.push(
+      `- ${r.name}: ${r.reasons.map((x) => x.text).join(' ')} Mantra ${r.mantra.latin} (${r.mantra.count}). ` +
+        `${r.daan.text} ${r.fast.text} ` +
+        (r.gemstone
+          ? `Gemstone optional: ${r.gemstone.name}, with caution.`
+          : `${r.gemstoneNote?.text ?? ''}`),
+    );
+  }
+  lines.push(`Remedy note: ${k.remedies.disclaimer.text}`);
 
   lines.push('', "The app's rule-based readings (tone, then the facts behind it):");
   for (const p of k.predictions) {

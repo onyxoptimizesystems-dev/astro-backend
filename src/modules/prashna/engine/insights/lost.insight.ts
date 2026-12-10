@@ -19,7 +19,7 @@ function state(i: InsightInput): InsightItem {
     return item('LOST_STATE', label, { en: 'May have been taken', hi: 'ले जाई गई हो सकती है' }, {
       en: 'Saturn in the 7th, 8th or 12th suggests the item may have been moved by someone. Please do not suspect anyone on this basis.',
       hi: 'शनि ७, ८ या १२ में है — वस्तु किसी ने हटाई हो सकती है। इस आधार पर किसी पर संदेह न करें।',
-    }, src('PKV', undefined, LOST_PAGES));
+    }, src('PKV', 420, LOST_PAGES));
   }
   const keeper = GRAHA_ORDER.find((code) => {
     const p = c.positions.find((x) => x.code === code);
@@ -29,12 +29,12 @@ function state(i: InsightInput): InsightItem {
     return item('LOST_STATE', label, { en: 'Still where it was kept', hi: 'जहाँ रखी थी वहीं है' }, {
       en: 'A planet in its own navamsa aspects the lagna, which suggests the item has not been taken and is still where it was put.',
       hi: 'स्वनवांश का ग्रह लग्न को देखता है — वस्तु ले जाई नहीं गई, जहाँ रखी थी वहीं है।',
-    }, src('PKV', undefined, LOST_PAGES));
+    }, src('PKV', 421, LOST_PAGES));
   }
   return item('LOST_STATE', label, { en: 'Probably misplaced', hi: 'संभवतः कहीं रख कर भूल गए' }, {
     en: 'Nothing in the chart points to theft; the item is more likely misplaced.',
     hi: 'कुंडली में चोरी का संकेत नहीं है; वस्तु के कहीं रख कर भूलने की संभावना अधिक है।',
-  }, src('PKV', undefined, LOST_PAGES));
+  }, src('PKV', 421, LOST_PAGES));
 }
 
 const DISTANCE = {
@@ -46,7 +46,7 @@ const DISTANCE = {
 function distance(i: InsightInput): InsightItem {
   const d = DISTANCE[signType(i.chart.ascSign)];
   return item('LOST_DISTANCE', { en: 'Near or far', hi: 'पास या दूर' }, { en: d.en, hi: d.hi }, { en: d.text, hi: d.textHi },
-    src('PKV', undefined, LOST_PAGES));
+    src('PKV', 421, LOST_PAGES));
 }
 
 function direction(i: InsightInput): InsightItem {
@@ -55,7 +55,7 @@ function direction(i: InsightInput): InsightItem {
   return item('LOST_DIRECTION', { en: 'Direction to search', hi: 'खोजने की दिशा' }, dir, {
     en: `The Moon is in the ${ordinal(house)} house, which points to the ${dir.en.toLowerCase()} of where you are.`,
     hi: `चंद्रमा ${house}वें भाव में है, जो आपके स्थान से ${dir.hi} दिशा की ओर संकेत करता है।`,
-  }, src('PT', undefined, 'Ch. III st.88-89'));
+  }, src('PT', 130, 'Ch. III st.88-89'));
 }
 
 function place(i: InsightInput): InsightItem {
@@ -67,13 +67,13 @@ function place(i: InsightInput): InsightItem {
     return item('LOST_PLACE', label, p, {
       en: `A planet in the 4th (the house of lost things) suggests looking in ${p.en}.`,
       hi: `चतुर्थ (खोई वस्तु के भाव) में ग्रह है — ${p.hi} में देखें।`,
-    }, src('PT', undefined, 'Ch. III st.109-110'));
+    }, src('PT', 141, 'Ch. III st.109-110'));
   }
   const p = ELEMENT_PLACE[elementOf(signOfHouse(c, 4))];
   return item('LOST_PLACE', label, p, {
     en: `The sign of the 4th house suggests looking ${p.en}.`,
     hi: `चतुर्थ भाव की राशि के अनुसार ${p.hi} देखें।`,
-  }, src('PT', undefined, 'Ch. III st.108'));
+  }, src('PT', 140, 'Ch. III st.108'));
 }
 
 export const lostInsight = (i: InsightInput): CategoryInsight => ({

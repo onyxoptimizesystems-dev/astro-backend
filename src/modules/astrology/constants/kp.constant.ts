@@ -15,5 +15,24 @@ export type KpLevel = (typeof KP_LEVELS)[number]['key'];
 
 export const KP_NOTES = [
   'Krishnamurti ayanamsa and Placidus cusps.',
-  'Rahu and Ketu also signify the houses owned by their sign lord (the agent rule, simplified).',
+  'Rahu and Ketu act for grahas conjoined with or aspecting them, then their star lord and sign lord (Ketu: no conjunction, only special aspects of Mars, Jupiter and Saturn).',
+  'A graha with no planet in its stars gives its own houses strongly.',
 ];
+
+/** KP timing search: how far ahead to look, how many windows to return, Sun scan step. */
+export const KP_TIMELINE = {
+  horizonYears: 25,
+  maxWindows: 8,
+  sunStepDays: 1,
+} as const;
+
+/** Ruling Planets: how far ahead to look for matching days and lagna times. */
+export const KP_RULING = {
+  dayHorizon: 30,
+  maxDays: 7,
+  /** Moon sampled every this many hours through a day (sunrise to sunrise). */
+  moonStepHours: 2,
+  lagnaHorizonHours: 24,
+  lagnaStepMinutes: 1,
+  maxLagnaWindows: 12,
+} as const;

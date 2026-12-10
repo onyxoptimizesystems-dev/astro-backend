@@ -61,6 +61,8 @@ export const NATURAL_MALEFICS: GrahaCode[] = ['Su', 'Ma', 'Sa', 'Ra', 'Ke'];
 export const MOVABLE_SIGNS = [1, 4, 7, 10];
 export const FIXED_SIGNS = [2, 5, 8, 11];
 export const DUAL_SIGNS = [3, 6, 9, 12];
+/** PT Ch. III st.18 (p.99): a dual lagna acts as fixed before this degree and as movable after it. */
+export const DUAL_SIGN_SPLIT_DEGREE = 15;
 /** Head-rising signs help success (PT p.16 st.2). */
 export const SIRSHODAYA_SIGNS = [3, 5, 6, 7, 8, 11];
 /** Back-rising signs (PT p.16 lists Ar Ta Cn Sg Cp Pi). */

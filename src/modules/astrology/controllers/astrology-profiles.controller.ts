@@ -1,9 +1,27 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentUser } from '../../../common/decorators';
 import { AuthUser } from '../../../common/interfaces/jwt-payload.interface';
-import { AstroChatDto, CreateBirthProfileDto, TransitQueryDto, VarshphalQueryDto } from '../dto';
+import {
+  AstroChatDto,
+  CreateBirthProfileDto,
+  KundaliReportLinkDto,
+  KpTimelineQueryDto,
+  TransitQueryDto,
+  UpdateBirthProfileDto,
+  VarshphalQueryDto,
+} from '../dto';
 import { AstrologyChatService } from '../services/astrology-chat.service';
 import { AstrologyKpService } from '../services/astrology-kp.service';
 import { AstrologyKundaliService } from '../services/astrology-kundali.service';
@@ -38,6 +56,33 @@ export class AstrologyProfilesController {
     return this.profiles.list(user);
   }
 
+  @Patch(':profileId')
+  @ApiOperation({
+    summary:
+      'Edit a birth profile (owner or admin). A new date, time or place changes the kundali, report and chat from the next request',
+  })
+  update(
+    @CurrentUser() user: AuthUser,
+    @Param('profileId', ParseUUIDPipe) profileId: string,
+    @Body() dto: UpdateBirthProfileDto,
+  ) {
+    return this.profiles.update(user, profileId, dto);
+  }
+
+  @Delete(':profileId')
+  @ApiOperation({
+    summary: 'Delete a birth profile permanently (owner or admin); its report links stop working',
+  })
+  remove(@CurrentUser() user: AuthUser, @Param('profileId', ParseUUIDPipe) profileId: string) {
+    return this.profiles.remove(user, profileId);
+  }
+
+  @Post(':profileId/self')
+  @ApiOperation({ summary: 'Mark this profile as my own chart (shown on Home); one per user' })
+  setSelf(@CurrentUser() user: AuthUser, @Param('profileId', ParseUUIDPipe) profileId: string) {
+    return this.profiles.setSelf(user, profileId);
+  }
+
   @Get(':profileId/kundali')
   @ApiOperation({
     summary:
@@ -68,6 +113,31 @@ export class AstrologyProfilesController {
     return this.kp.forProfile(user, profileId);
   }
 
+  @Get(':profileId/kp/promises')
+  @ApiOperation({
+    summary:
+      'KP promises: for marriage, job, children, property, foreign travel and wealth, whether the cusp sub lord promises it, with reasons',
+  })
+  getKpPromises(
+    @CurrentUser() user: AuthUser,
+    @Param('profileId', ParseUUIDPipe) profileId: string,
+  ) {
+    return this.kp.promises(user, profileId);
+  }
+
+  @Get(':profileId/kp/timeline')
+  @ApiOperation({
+    summary:
+      'KP timing: dasa › bhukti › antara windows for ?matter= (marriage, job, children, property, foreign, wealth), with Sun-transit dates',
+  })
+  getKpTimeline(
+    @CurrentUser() user: AuthUser,
+    @Param('profileId', ParseUUIDPipe) profileId: string,
+    @Query() query: KpTimelineQueryDto,
+  ) {
+    return this.kp.timeline(user, profileId, query.matter);
+  }
+
   @Get(':profileId/varshphal')
   @ApiOperation({
     summary:
@@ -83,13 +153,15 @@ export class AstrologyProfilesController {
 
   @Post(':profileId/report-link')
   @ApiOperation({
-    summary: 'Signed 10-minute link to the Janam Kundali PDF (open it in a browser or share it)',
+    summary:
+      'Signed 10-minute link to the Janam Kundali PDF in English or Hindi (?lang=hi); open it in a browser or share it',
   })
   createReportLink(
     @CurrentUser() user: AuthUser,
     @Param('profileId', ParseUUIDPipe) profileId: string,
+    @Query() query: KundaliReportLinkDto,
   ) {
-    return this.reports.createLink(user, profileId);
+    return this.reports.createLink(user, profileId, query.lang ?? 'en');
   }
 
   @Post(':profileId/chat')
