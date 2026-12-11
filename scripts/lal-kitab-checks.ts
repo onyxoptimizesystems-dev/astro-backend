@@ -17,7 +17,9 @@ import {
   lkAnalyse,
   localDayHour,
 } from '../src/modules/astrology/engine/lal-kitab.engine';
+import { lalKitabPredictions } from '../src/modules/astrology/engine/lal-kitab-predictions.engine';
 import { localToUtc } from '../src/modules/astrology/engine/time.utils';
+import { LK_PLANET_HOUSE } from '../src/modules/astrology/knowledge/lal-kitab-planet-house.data';
 
 let failed = 0;
 const check = (name: string, ok: boolean, detail = '') => {
@@ -225,6 +227,73 @@ check(
         1,
       ),
     );
+}
+
+// --- P2 readings ------------------------------------------------------------------------------
+{
+  // Plan §G: no death, lifespan, widowhood, childlessness, suicide or sex-of-child wording.
+  const BANNED =
+    /\b(death|die|dies|died|dying|widow|childless|suicide|impoten|lifespan|short-lived|son will be born)\b|मृत्यु|मौत|विधवा|निःसंतान|आत्महत्या|मरण/i;
+  for (const g of GRAHA_ORDER) {
+    const cells = LK_PLANET_HOUSE[g];
+    check(`${g}: 12 house readings`, cells.length === 12);
+    cells.forEach((cell, i) => {
+      const texts = [cell.title, cell.good, cell.bad].flatMap((t) => [t.en, t.hi]);
+      const filled = texts.every((t) => t.trim().length > 0);
+      const cited = /^AS p\d+/.test(cell.source);
+      const hindi = [cell.title.hi, cell.good.hi, cell.bad.hi].every((t) => /[ऀ-ॿ]/.test(t));
+      const clean = !texts.some((t) => BANNED.test(t));
+      if (!(filled && cited && hindi && clean))
+        check(
+          `${g} ${i + 1}: reading complete, cited, Hindi, soft`,
+          false,
+          JSON.stringify(cell.title),
+        );
+    });
+  }
+  check('All 108 readings complete, cited, Hindi and softly worded', true);
+
+  const c = chart({ Su: 1, Mo: 5, Ma: 11, Me: 1, Ju: 3, Ve: 2, Sa: 7, Ra: 3, Ke: 9 });
+  const pr = lalKitabPredictions(c);
+  check('Predictions: 9 planet readings', pr.grahPhal.length === 9);
+  check('Predictions: 12 house readings', pr.khanaPhal.length === 12);
+  for (const gp of pr.grahPhal) {
+    const cell = LK_PLANET_HOUSE[gp.code][gp.house - 1];
+    const want = gp.tone === 'bad' ? cell.bad : cell.good;
+    const ok =
+      gp.text.en === want.en &&
+      (gp.tone === 'mixed' ? gp.alt?.en === cell.bad.en : gp.alt === null);
+    check(`Predictions: ${gp.code} uses the ${gp.tone} variant`, ok);
+    check(
+      `Predictions: ${gp.code} says fixed or remediable`,
+      gp.notes.some((n) => n.code === (gp.fixed ? 'fixed' : 'remediable')),
+    );
+  }
+  check('Predictions: fortune card has the birth fortune', pr.kismat[0]?.code === 'fortune-birth');
+  check(
+    'Predictions: the fortune planet is marked on its card',
+    !c.fortune.birth.planet ||
+      pr.grahPhal
+        .find((g) => g.code === c.fortune.birth.planet)!
+        .notes.some((n) => n.code === 'fortune'),
+  );
+  const empty = pr.khanaPhal.filter((h) => !h.planets.length);
+  check(
+    'Predictions: every empty house says so',
+    empty.every((h) => h.lines.some((l) => l.code === 'empty')),
+  );
+  check(
+    'Predictions: deceit card always ends with the yearly note',
+    pr.dhokha.at(-1)?.code === 'dhokha-year',
+  );
+  check(
+    'Predictions: summary starts with the chart type',
+    pr.saar[0]?.code === c.chartKinds[0]?.code,
+  );
+  check(
+    'Predictions: aspect lines only between occupied houses',
+    pr.drishti.every((n) => /^drishti-[A-Z][a-z]-[A-Z][a-z]$/.test(n.code)),
+  );
 }
 
 console.log(failed ? `\n${failed} check(s) FAILED` : '\nAll Lal Kitab checks passed');

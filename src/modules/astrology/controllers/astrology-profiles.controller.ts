@@ -163,6 +163,18 @@ export class AstrologyProfilesController {
     return this.lalKitab.forProfile(user, profileId);
   }
 
+  @Get(':profileId/lal-kitab/predictions')
+  @ApiOperation({
+    summary:
+      'Lal Kitab readings: chart summary, planet-in-house and house readings, fortune, deceit, sleeping and aspect cards (EN/HI, page-cited)',
+  })
+  getLalKitabPredictions(
+    @CurrentUser() user: AuthUser,
+    @Param('profileId', ParseUUIDPipe) profileId: string,
+  ) {
+    return this.lalKitab.predictions(user, profileId);
+  }
+
   @Get(':profileId/varshphal')
   @ApiOperation({
     summary:

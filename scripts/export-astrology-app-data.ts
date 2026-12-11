@@ -12,6 +12,8 @@ import dataSource from '../src/database/data-source';
 import { PLACE_SEARCH } from '../src/modules/astrology/constants';
 import { dailyPanchang } from '../src/modules/astrology/engine/daily-panchang.engine';
 import { kpChart } from '../src/modules/astrology/engine/kp.engine';
+import { lalKitabPredictions } from '../src/modules/astrology/engine/lal-kitab-predictions.engine';
+import { lalKitabChart } from '../src/modules/astrology/engine/lal-kitab.engine';
 import { kpPromise, kpPromises } from '../src/modules/astrology/engine/kp-promise.engine';
 import { kpTimeline } from '../src/modules/astrology/engine/kp-timeline.engine';
 import { kpRulingPlanets } from '../src/modules/astrology/engine/kp-ruling.engine';
@@ -157,6 +159,13 @@ async function run(): Promise<void> {
     };
     const kp = kpChart({ ...birth, utcMs: birthUtcMs });
     write('sample-kp.json', kp);
+    const lalKitab = lalKitabChart({
+      ...birth,
+      utcMs: birthUtcMs,
+      birthDateTime: profile.birthDateTime,
+    });
+    write('sample-lal-kitab.json', lalKitab);
+    write('sample-lal-kitab-predictions.json', lalKitabPredictions(lalKitab));
     write('sample-kp-promises.json', kpPromises(kp, KP_HOUSE_GROUPS));
     // One timeline per matter, keyed by matter; the mock serves the one asked for.
     write(

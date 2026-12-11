@@ -134,3 +134,54 @@ export interface LkChart {
   minorYears: { year: number; house: number; planets: GrahaCode[] }[] | null;
   notes: LkNote[];
 }
+
+/** Bilingual text (prediction output). */
+export interface LkText {
+  en: string;
+  hi: string;
+}
+
+/** P2 Grah phal: one planet's reading in its house. */
+export interface LkGrahPhal {
+  code: GrahaCode;
+  house: number;
+  tone: LkTone;
+  /** Fixed result (grahphal); otherwise remediable. */
+  fixed: boolean;
+  title: LkText;
+  /** The variant that applies (good, or troubled). */
+  text: LkText;
+  /** For a mixed planet, the other variant ("if troubled"). */
+  alt: LkText | null;
+  source: string;
+  /** What adjusts the house text: sleep, aspects, masnui, sathi, enemies, fortune. */
+  notes: LkNote[];
+  timing: LkText;
+  relatives: LkText;
+  things: LkText;
+  trades: LkText;
+}
+
+/** P2 Khana phal: one house's reading. */
+export interface LkKhanaPhal {
+  house: number;
+  planets: GrahaCode[];
+  karak: GrahaCode[];
+  waker: GrahaCode;
+  sleeping: boolean;
+  lines: LkNote[];
+}
+
+export interface LkPredictions {
+  profileId: string;
+  name: string;
+  /** Kundali saar: the chart in a few lines. */
+  saar: LkNote[];
+  grahPhal: LkGrahPhal[];
+  khanaPhal: LkKhanaPhal[];
+  kismat: LkNote[];
+  dhokha: LkNote[];
+  soya: LkNote[];
+  drishti: LkNote[];
+  notes: LkNote[];
+}
