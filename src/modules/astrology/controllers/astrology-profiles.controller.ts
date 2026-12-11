@@ -175,6 +175,18 @@ export class AstrologyProfilesController {
     return this.lalKitab.predictions(user, profileId);
   }
 
+  @Get(':profileId/lal-kitab/remedies')
+  @ApiOperation({
+    summary:
+      "Lal Kitab remedies: up to 3 active in plan §C order with reasons, combinations, quick remedies, don'ts, ancestral-debt family remedies and marriage-time remedies (EN/HI, page-cited)",
+  })
+  getLalKitabRemedies(
+    @CurrentUser() user: AuthUser,
+    @Param('profileId', ParseUUIDPipe) profileId: string,
+  ) {
+    return this.lalKitab.remedies(user, profileId);
+  }
+
   @Get(':profileId/varshphal')
   @ApiOperation({
     summary:

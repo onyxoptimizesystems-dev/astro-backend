@@ -18,8 +18,14 @@ import {
   localDayHour,
 } from '../src/modules/astrology/engine/lal-kitab.engine';
 import { lalKitabPredictions } from '../src/modules/astrology/engine/lal-kitab-predictions.engine';
+import {
+  LK_MAX_ACTIVE,
+  lalKitabRemedies,
+  lkGivesAway,
+} from '../src/modules/astrology/engine/lal-kitab-remedies.engine';
 import { localToUtc } from '../src/modules/astrology/engine/time.utils';
 import { LK_PLANET_HOUSE } from '../src/modules/astrology/knowledge/lal-kitab-planet-house.data';
+import { LK_REMEDIES } from '../src/modules/astrology/knowledge/lal-kitab-remedies.data';
 
 let failed = 0;
 const check = (name: string, ok: boolean, detail = '') => {
@@ -294,6 +300,101 @@ check(
     'Predictions: aspect lines only between occupied houses',
     pr.drishti.every((n) => /^drishti-[A-Z][a-z]-[A-Z][a-z]$/.test(n.code)),
   );
+}
+
+// --- P3 remedies ------------------------------------------------------------------------------
+{
+  const BANNED =
+    /\b(death|die|dies|died|dying|widow\w*|childless|suicide|impoten|lifespan|short-lived)\b|मृत्यु|मौत|विधवा|निःसंतान|आत्महत्या|मरण/i;
+  const cells = LK_REMEDIES.filter((g) => g.section === 'cell' && g.house !== null);
+  check('Remedies: a set for all 108 planet × house cells', cells.length === 108);
+  const codes = new Set(LK_REMEDIES.map((g) => g.code));
+  check('Remedies: catalogue codes are unique', codes.size === LK_REMEDIES.length);
+  const bad = LK_REMEDIES.filter(
+    (g) =>
+      !g.en.length ||
+      !g.hi.length ||
+      !/(AS|LKE) p\d/.test(g.source) ||
+      !g.hi.every((s) => /[ऀ-ॿ]/.test(s.text)) ||
+      !/[ऀ-ॿ]/.test(g.title.hi),
+  );
+  check(
+    'Remedies: every set has EN and HI steps, a Hindi title and a page cite',
+    !bad.length,
+    bad.map((g) => g.code).join(', '),
+  );
+  const harsh = LK_REMEDIES.flatMap((g) =>
+    [...g.en, ...g.hi]
+      .filter((s) => !s.held && BANNED.test(s.text))
+      .map((s) => `${g.code}: ${s.text}`),
+  );
+  check(
+    'Remedies: harsh wording only in held lines (plan §G, §H0)',
+    !harsh.length,
+    harsh.join(' | '),
+  );
+  const held = LK_REMEDIES.flatMap((g) => g.en).filter((s) => s.held).length;
+  check('Remedies: flagged [S] lines are kept, marked held', held >= 70, `${held}`);
+
+  // Deterministic sample of charts.
+  let seed = 7;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  // Text held in one set and free in another (e.g. "No ivory") is not a leak.
+  const steps = LK_REMEDIES.flatMap((g) => [...g.en, ...g.hi]);
+  const freeTexts = new Set(steps.filter((x) => !x.held).map((x) => x.text));
+  const heldTexts = new Set(
+    steps.filter((x) => x.held && !freeTexts.has(x.text)).map((x) => x.text),
+  );
+  const order = ['wake', 'enemy', 'sinful', 'troubled', 'mercury'];
+  let fails: string[] = [];
+  for (let n = 0; n < 300; n++) {
+    const houses = Object.fromEntries(GRAHA_ORDER.map((g) => [g, 1 + Math.floor(rnd() * 12)]));
+    const c = chart(houses as Record<GrahaCode, number>);
+    const r = lalKitabRemedies(c);
+    const picks = [...r.active, ...r.more];
+    const exalted = c.planets.filter((p) => p.uchch).map((p) => p.code);
+    const all = [...picks, ...r.combos, ...r.quick];
+    const why: string[] = [];
+    if (r.active.length > LK_MAX_ACTIVE) why.push('more than 3 active');
+    if (r.more.length && r.active.length < LK_MAX_ACTIVE) why.push('more without full active');
+    for (const p of picks) {
+      const pl = planet(c, p.planets[0]);
+      if (pl.grahphal || pl.tone === 'good') why.push(`${p.code} for a fixed or good planet`);
+    }
+    const idx = picks.map((p) => order.indexOf(p.step));
+    if (idx.some((v, i) => i && v < idx[i - 1])) why.push('out of §C order');
+    if (all.some((p) => [...p.steps.en, ...p.steps.hi].some((t) => heldTexts.has(t))))
+      why.push('held line shown');
+    if (all.some((p) => p.steps.en.some((t) => lkGivesAway(t, 'en', exalted))))
+      why.push('gives away exalted things');
+    if (all.some((p) => !p.reason.en || !/[ऀ-ॿ]/.test(p.reason.hi))) why.push('reason missing');
+    if (r.rinPitri.length !== c.rinPitri.length) why.push('rin pitri count');
+    if (picks.some((p) => p.days !== 43)) why.push('days');
+    const rahuBad = planet(c, 'Ra').tone !== 'good';
+    if (rahuBad !== r.donts.some((d) => d.code === 'dont-sapphire')) why.push('sapphire rule');
+    if (planet(c, 'Mo').house === 6 && !r.donts.some((d) => d.code === 'dont-Mo6'))
+      why.push('Moon 6 rule');
+    if (why.length) fails.push(`#${n} ${JSON.stringify(houses)}: ${why.join(', ')}`);
+  }
+  check(
+    "Remedies: 300 sample charts follow §C (≤3 active, order, no fixed planets, no held lines, don'ts first)",
+    !fails.length,
+    fails.slice(0, 3).join('\n'),
+  );
+
+  const r = lalKitabRemedies(
+    chart({ Su: 1, Mo: 5, Ma: 11, Me: 1, Ju: 3, Ve: 2, Sa: 7, Ra: 3, Ke: 9 }),
+  );
+  check('Remedies: test chart gets active remedies with reasons', r.active.length > 0);
+  check(
+    'Remedies: exalted Sun → never donate its things',
+    r.donts.some((d) => d.code === 'dont-give-Su'),
+  );
+  check(
+    'Remedies: Jupiter + Rahu in 3 → their pair remedy',
+    r.combos.some((p) => p.code === 'pair-Ju-Ra'),
+  );
+  check('Remedies: rules start with one-at-a-time', r.rules[0].code === 'rule-one');
 }
 
 console.log(failed ? `\n${failed} check(s) FAILED` : '\nAll Lal Kitab checks passed');

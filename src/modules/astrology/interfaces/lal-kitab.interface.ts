@@ -185,3 +185,51 @@ export interface LkPredictions {
   drishti: LkNote[];
   notes: LkNote[];
 }
+
+/** P3: one remedy suggested for the chart (a planet × house set, a combination, or a quick remedy). */
+export interface LkRemedyPick {
+  /** Catalogue code, e.g. "cell-Sa-7", "pair-Ju-Ra", "quick-Sa". */
+  code: string;
+  planets: GrahaCode[];
+  house: number | null;
+  /** §C order: wake a sleeper → enemy in its house → sinful planets → other troubled → Mercury last. */
+  step: 'wake' | 'enemy' | 'sinful' | 'troubled' | 'mercury' | 'combo' | 'quick';
+  title: LkText;
+  steps: { en: string[]; hi: string[] };
+  reason: LkText;
+  /** Days to keep it up (40–43); 1 for one-day family remedies. */
+  days: number;
+  source: string;
+}
+
+/** P3: an ancestral debt found in the chart, with its whole-family remedy. */
+export interface LkRinRemedy {
+  planet: GrahaCode;
+  house: number;
+  by: GrahaCode[];
+  debt: LkText;
+  steps: { en: string[]; hi: string[] };
+  source: string;
+}
+
+export interface LkRemedies {
+  profileId: string;
+  name: string;
+  /** How to do remedies: one at a time, 40–43 days, sunrise to sunset… */
+  rules: LkNote[];
+  /** At most 3, in §C order. Start with the first. */
+  active: LkRemedyPick[];
+  /** Further remedies, for after the active ones. */
+  more: LkRemedyPick[];
+  /** Remedies for planets sharing a house. */
+  combos: LkRemedyPick[];
+  /** Quick remedies (effect in hours) and signs a planet has turned bad. */
+  quick: LkRemedyPick[];
+  donts: LkNote[];
+  rinPitri: LkRinRemedy[];
+  marriage: LkNote[];
+  forEveryone: { en: string[]; hi: string[] };
+  /** Catalogue lines for this chart held back until the owner decides (plan §H0). */
+  heldForReview: number;
+  notes: LkNote[];
+}

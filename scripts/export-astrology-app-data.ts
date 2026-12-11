@@ -13,6 +13,7 @@ import { PLACE_SEARCH } from '../src/modules/astrology/constants';
 import { dailyPanchang } from '../src/modules/astrology/engine/daily-panchang.engine';
 import { kpChart } from '../src/modules/astrology/engine/kp.engine';
 import { lalKitabPredictions } from '../src/modules/astrology/engine/lal-kitab-predictions.engine';
+import { lalKitabRemedies } from '../src/modules/astrology/engine/lal-kitab-remedies.engine';
 import { lalKitabChart } from '../src/modules/astrology/engine/lal-kitab.engine';
 import { kpPromise, kpPromises } from '../src/modules/astrology/engine/kp-promise.engine';
 import { kpTimeline } from '../src/modules/astrology/engine/kp-timeline.engine';
@@ -166,6 +167,7 @@ async function run(): Promise<void> {
     });
     write('sample-lal-kitab.json', lalKitab);
     write('sample-lal-kitab-predictions.json', lalKitabPredictions(lalKitab));
+    write('sample-lal-kitab-remedies.json', lalKitabRemedies(lalKitab));
     write('sample-kp-promises.json', kpPromises(kp, KP_HOUSE_GROUPS));
     // One timeline per matter, keyed by matter; the mock serves the one asked for.
     write(
