@@ -7,3 +7,4 @@ export * from './report.dto';
 export * from './chat.dto';
 export * from './milan.dto';
 export * from './kp.dto';
+export * from './lal-kitab.dto';

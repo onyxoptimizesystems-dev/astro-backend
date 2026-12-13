@@ -21,6 +21,9 @@ import {
   KpTimelineQueryDto,
   TransitQueryDto,
   UpdateBirthProfileDto,
+  LkCorrectionQueryDto,
+  LkMakaanQueryDto,
+  LkVarshphalQueryDto,
   VarshphalQueryDto,
 } from '../dto';
 import { AstrologyChatService } from '../services/astrology-chat.service';
@@ -185,6 +188,69 @@ export class AstrologyProfilesController {
     @Param('profileId', ParseUUIDPipe) profileId: string,
   ) {
     return this.lalKitab.remedies(user, profileId);
+  }
+
+  @Get(':profileId/lal-kitab/life')
+  @ApiOperation({
+    summary:
+      'Lal Kitab combinations and life areas: planets sharing a house (pair readings), marriage years and cautions, children (gentle), wealth sources and work areas, health care areas (EN/HI, page-cited)',
+  })
+  getLalKitabLife(
+    @CurrentUser() user: AuthUser,
+    @Param('profileId', ParseUUIDPipe) profileId: string,
+  ) {
+    return this.lalKitab.life(user, profileId);
+  }
+
+  @Get(':profileId/lal-kitab/mind')
+  @ApiOperation({
+    summary:
+      'Lal Kitab mind profile: the 42 brain houses tied to the chart houses your planets sit in, ★ where a brain house’s own planet is there (EN/HI, AS p353–355)',
+  })
+  getLalKitabMind(
+    @CurrentUser() user: AuthUser,
+    @Param('profileId', ParseUUIDPipe) profileId: string,
+  ) {
+    return this.lalKitab.mind(user, profileId);
+  }
+
+  @Get(':profileId/lal-kitab/correction')
+  @ApiOperation({
+    summary:
+      'Lal Kitab chart check (palm and life): compares the chart and the lagna moved up to 3 signs with ?life=Ju:good,Sa:bad ?marks=fish,sword ?line=fish|crow (EN/HI, page-cited; never changes the chart)',
+  })
+  getLalKitabCorrection(
+    @CurrentUser() user: AuthUser,
+    @Param('profileId', ParseUUIDPipe) profileId: string,
+    @Query() query: LkCorrectionQueryDto,
+  ) {
+    return this.lalKitab.correction(user, profileId, query);
+  }
+
+  @Get(':profileId/lal-kitab/makaan')
+  @ApiOperation({
+    summary:
+      'Lal Kitab makaan (house): Saturn and building, chart houses as rooms, house-sign checklist, and readings for ?door= ?corners= ?shape= ?beams= ?rooms=15x7,12x10 ?signs=su-east,… (EN/HI, page-cited)',
+  })
+  getLalKitabMakaan(
+    @CurrentUser() user: AuthUser,
+    @Param('profileId', ParseUUIDPipe) profileId: string,
+    @Query() query: LkMakaanQueryDto,
+  ) {
+    return this.lalKitab.makaan(user, profileId, query);
+  }
+
+  @Get(':profileId/lal-kitab/varshphal')
+  @ApiOperation({
+    summary:
+      "Lal Kitab varshphal for ?age= (year of life 1–120, default: running now): year chart, ruling planet, peak month, deceit planet, mahadasha watch, travel, tithi caution and this year's remedies",
+  })
+  getLalKitabVarshphal(
+    @CurrentUser() user: AuthUser,
+    @Param('profileId', ParseUUIDPipe) profileId: string,
+    @Query() query: LkVarshphalQueryDto,
+  ) {
+    return this.lalKitab.varshphal(user, profileId, query.age);
   }
 
   @Get(':profileId/varshphal')

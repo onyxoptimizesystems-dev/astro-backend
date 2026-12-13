@@ -43,18 +43,24 @@ export function aspects(p: LkPlacement): LkAspect[] {
 }
 
 /**
- * Houses a planet "looks at" for the sleeping test: its drishti targets; a house with no
- * forward drishti (7, 9–12) uses its ordinary 7th (AS p31 "आम हालत"). Interpretation noted in
- * the plan for owner review.
+ * Houses that keep a planet in `house` awake; it sleeps when all of them are empty (AS p26–27).
+ * 2 needs 10; 9 and 10 need 2 (p27); 11 needs 3 (the p26 example of Venus). Houses with their own
+ * sight need a planet where they look. 7 and 12 have no rule of their own, so the p26 verse
+ * applies: with 1–6 all empty the later houses sleep.
  */
-export function sightOf(house: number): number[] {
+export function wakersOf(house: number): number[] {
+  if (house === 2) return [10];
+  if (house === 9 || house === 10) return [2];
+  if (house === 11) return [3];
   const drishti = LK_DRISHTI.filter((d) => d.from === house).map((d) => d.to);
-  return drishti.length ? drishti : LK_HOUSE_RELATIONS[house].ordinary;
+  return drishti.length ? drishti : [1, 2, 3, 4, 5, 6];
 }
 
-/** A planet sleeps when every house it looks at is empty (AS p26–27). */
+/** A planet in its own or pakka house is always awake (AS p26). */
 export const planetSleeping = (p: LkPlacement, g: GrahaCode) =>
-  sightOf(p[g]).every((h) => occupants(p, h).length === 0);
+  !LK_PLANETS[g].own.includes(p[g]) &&
+  !LK_PLANETS[g].pakka.includes(p[g]) &&
+  wakersOf(p[g]).every((h) => occupants(p, h).length === 0);
 
 export function houseStates(p: LkPlacement): LkHouseState[] {
   return LK_HOUSES.map((house) => {

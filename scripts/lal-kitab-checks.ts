@@ -12,10 +12,10 @@ import {
   relationKinds,
 } from '../src/modules/astrology/engine/lal-kitab-geometry.engine';
 import {
-  hourPlanet,
+  birthDayTime,
+  birthTimePlanet,
   lalKitabChart,
   lkAnalyse,
-  localDayHour,
 } from '../src/modules/astrology/engine/lal-kitab.engine';
 import { lalKitabPredictions } from '../src/modules/astrology/engine/lal-kitab-predictions.engine';
 import {
@@ -26,13 +26,62 @@ import {
 import { localToUtc } from '../src/modules/astrology/engine/time.utils';
 import { LK_PLANET_HOUSE } from '../src/modules/astrology/knowledge/lal-kitab-planet-house.data';
 import { LK_REMEDIES } from '../src/modules/astrology/knowledge/lal-kitab-remedies.data';
+import {
+  lalKitabLife,
+  lkPairHouseLine,
+  lkPairInfo,
+  marriageAvoid,
+  marriageYearOk,
+} from '../src/modules/astrology/engine/lal-kitab-life.engine';
+import { rajYoga } from '../src/modules/astrology/engine/lal-kitab-raj-yoga.engine';
+import { LK_PAIRS } from '../src/modules/astrology/knowledge/lal-kitab-life.data';
+import { LK_PAIR_HOUSE } from '../src/modules/astrology/knowledge/lal-kitab-pair-house.data';
+import { LK_RAJ_YOGAS } from '../src/modules/astrology/knowledge/lal-kitab-raj-yoga.data';
+import {
+  lalKitabMakaan,
+  lkBeams,
+  lkMeasure,
+  lkPlot,
+} from '../src/modules/astrology/engine/lal-kitab-makaan.engine';
+import {
+  lalKitabCorrection,
+  shiftHouse,
+  shiftPlacement,
+} from '../src/modules/astrology/engine/lal-kitab-correction.engine';
+import { lalKitabMind } from '../src/modules/astrology/engine/lal-kitab-mind.engine';
+import { LK_BRAIN_HOUSES } from '../src/modules/astrology/knowledge/lal-kitab-mind.data';
+import { LK_PALM_MARKS } from '../src/modules/astrology/knowledge/lal-kitab-correction.data';
+import { LK_PLANETS } from '../src/modules/astrology/constants';
+import {
+  LK_COURTYARDS,
+  LK_HOUSE_SIGNS,
+  LK_SATURN_BUILDING,
+  LK_SEATS,
+} from '../src/modules/astrology/knowledge/lal-kitab-makaan.data';
+import {
+  ageRuler,
+  deceitColumns,
+  lalKitabVarshphal,
+  lkCurrentAge,
+} from '../src/modules/astrology/engine/lal-kitab-varshphal.engine';
+import {
+  LK_AGE_RULERS,
+  LK_MAHADASHA_YEARS,
+  LK_TRAVEL,
+  LK_VARSHPHAL_TABLE,
+} from '../src/modules/astrology/knowledge/lal-kitab-varshphal.data';
 
 let failed = 0;
 const check = (name: string, ok: boolean, detail = '') => {
   if (!ok) failed++;
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? ` — ${detail}` : ''}`);
 };
-const meta = { profileId: 't', name: 'test', weekday: 0, hour: 9 };
+const meta: Parameters<typeof lkAnalyse>[1] = {
+  profileId: 't',
+  name: 'test',
+  weekday: 0,
+  timePlanet: 'Su',
+};
 /** Build a chart; unspecified planets go to `rest` (default house 12 is avoided for clarity). */
 const chart = (houses: Partial<Record<GrahaCode, number>>, m = meta) =>
   lkAnalyse(
@@ -110,7 +159,23 @@ check('Ketu 11 ruins the Moon otherwise', planet(ke11b, 'Mo').ruinedBy.includes(
 
 // --- Sleeping ---------------------------------------------------------------------------------
 const lonely = chart({ Su: 1, Mo: 2, Ma: 3, Me: 4, Ju: 5, Ve: 11, Sa: 11, Ra: 8, Ke: 2 });
-check('Sun in 1 with house 7 empty → sleeping planet', planet(lonely, 'Su').sleeping);
+check('Sun in its pakka house 1 is awake though 7 is empty (p26)', !planet(lonely, 'Su').sleeping);
+check('Moon in 2 with 10 empty → sleeping (p27)', planet(lonely, 'Mo').sleeping);
+const later = chart({ Ve: 11, Su: 9, Mo: 10, Ju: 8, Me: 12, Ma: 7, Sa: 7, Ra: 8, Ke: 8 });
+check('Venus in 11 with 3 empty → sleeping, the p26 example', planet(later, 'Ve').sleeping);
+check(
+  'House 2 empty → planets in 9 and 10 sleep (p27)',
+  planet(later, 'Su').sleeping && planet(later, 'Mo').sleeping,
+);
+check(
+  'Houses 1–6 all empty → planets in 7 and 12 sleep (p26 verse)',
+  planet(later, 'Ma').sleeping && planet(later, 'Me').sleeping,
+);
+check(
+  'One planet in 1–6 wakes 7 and 12',
+  !planet(chart({ Ma: 7, Me: 12, Mo: 5, Su: 9, Ju: 8, Ve: 11, Sa: 8, Ra: 8, Ke: 8 }), 'Ma')
+    .sleeping,
+);
 check('Mercury in 4 looks at 10, which is empty → sleeping', planet(lonely, 'Me').sleeping);
 check('Rahu in 8 looks at 2 (Moon, Ketu) → awake', !planet(lonely, 'Ra').sleeping);
 check('House 12 empty and unaspected → sleeping house', lonely.houses[11].sleeping);
@@ -123,8 +188,13 @@ check(
   'Sun + Saturn → masnui Mars bad and "empty Mercury"',
   blind.mars.kind === 'bad' && has(blind.eclipses, 'khali-budh'),
 );
-const dharmi = chart({ Sa: 11, Su: 1, Mo: 2, Ma: 3, Me: 6, Ju: 9, Ve: 7, Ra: 12, Ke: 6 });
-check('Saturn in 11 → dharmi chart', has(dharmi.chartKinds, 'dharmi'));
+const bound = { Su: 1, Mo: 2, Ma: 3, Me: 6, Ju: 9, Ve: 7 } as const;
+check(
+  'Rahu in 4 and Saturn in 11 → dharmi chart; either alone is not (p11–12)',
+  has(chart({ ...bound, Sa: 11, Ra: 4, Ke: 10 }).chartKinds, 'dharmi') &&
+    !has(chart({ ...bound, Sa: 11, Ra: 12, Ke: 6 }).chartKinds, 'dharmi') &&
+    !has(chart({ ...bound, Sa: 8, Ra: 4, Ke: 10 }).chartKinds, 'dharmi'),
+);
 const minor = chart({ Su: 2, Mo: 3, Ma: 5, Me: 8, Ju: 9, Ve: 11, Sa: 1, Ra: 4, Ke: 10 });
 check(
   'Fist holds only sinful planets → minor chart with 12 year rulers',
@@ -149,6 +219,21 @@ check(
   'Rahu in 5 → debt of self (Sun)',
   debt.rinPitri.some((r) => r.planet === 'Su' && r.by.includes('Ra')),
 );
+check(
+  'Jupiter in 3 is not outside its houses → no Jupiter debt (p34)',
+  !chart({ Ve: 2, Ju: 3, Su: 5, Ra: 5, Mo: 4, Ke: 11, Ma: 3, Me: 7, Sa: 10 }).rinPitri.some(
+    (r) => r.planet === 'Ju',
+  ),
+);
+check(
+  'Ketu in 4: mother’s debt, unless the Moon is there too (p34)',
+  chart({ Ke: 4, Mo: 9, Su: 1, Ma: 3, Me: 7, Ju: 2, Ve: 7, Sa: 8, Ra: 10 }).rinPitri.some(
+    (r) => r.planet === 'Mo',
+  ) &&
+    !chart({ Ke: 4, Mo: 4, Su: 1, Ma: 3, Me: 7, Ju: 2, Ve: 7, Sa: 8, Ra: 10 }).rinPitri.some(
+      (r) => r.planet === 'Mo',
+    ),
+);
 check('Sun with Rahu → solar eclipse yoga', has(debt.eclipses, 'grahan-su-ra'));
 
 // --- Moon chart, fortune ----------------------------------------------------------------------
@@ -165,11 +250,17 @@ check(
   'No exalted planet and empty fist → fortune from house 9',
   fb.fortune.birth.step === 'fallback' && fb.fortune.birth.house === 9,
 );
-const js = chart({ Ju: 5, Sa: 5, Mo: 11, Su: 1, Ma: 3, Me: 7, Ve: 7, Ra: 12, Ke: 6 });
+const js = chart({ Ju: 8, Sa: 8, Mo: 11, Su: 5, Ma: 6, Me: 2, Ve: 4, Ra: 1, Ke: 7 });
 check(
-  'Jupiter + Saturn together → house 11 planet is the fortune planet',
-  js.fortune.birth.planet === 'Mo' && js.fortune.birth.step === 'jupiter-saturn',
+  'Jupiter + Saturn together do not decide the fortune planet (p43 is about age)',
+  js.fortune.birth.planet !== 'Mo',
 );
+const hm = { Su: 9, Mo: 3, Ma: 5, Me: 4, Ju: 6, Ve: 2, Sa: 9, Ra: 8, Ke: 2 };
+check(
+  'No exalted planet → own house (Venus 2) comes before the fist (Mercury 4)',
+  chart(hm).fortune.birth.planet === 'Ve' && chart(hm).fortune.birth.step === 'home',
+);
+check("The Sun's only pakka house is 1 (p6, p14)", LK_PLANETS.Su.pakka.join() === '1');
 check(
   'Sathi: Sun 10 with Saturn 5, the AS p12 example',
   chart({ Su: 10, Sa: 5, Mo: 4, Ma: 3, Me: 7, Ju: 2, Ve: 7, Ra: 12, Ke: 6 }).sathi.some(
@@ -188,18 +279,41 @@ check(
 );
 
 // --- Birthday and birth-time planet ----------------------------------------------------------
-const dh = localDayHour('2024-01-01T10:30');
+{
+  const sun = { rise: 360, set: 1110 }; // 6:00 and 18:30
+  const at = (h: number, m = 0) => birthTimePlanet(h * 60 + m, sun);
+  const day = [at(3, 59), at(4), at(6), at(8), at(10), at(11), at(13), at(15), at(16), at(18)];
+  check(
+    'Birth-time planets follow the p7 hours',
+    day.join() === 'Sa,Ke,Ju,Su,Mo,Ma,Ve,Me,Me,Ra',
+    day.join(),
+  );
+  check('Rahu at dusk, Saturn once the stars are out', at(18, 40) === 'Ra' && at(19, 18) === 'Sa');
+  const born = (local: string) =>
+    birthDayTime({
+      utcMs: localToUtc(local, 'Asia/Kolkata'),
+      latitude: 28.6139,
+      longitude: 77.209,
+      timeZone: 'Asia/Kolkata',
+      birthDateTime: local,
+    });
+  check('Monday 2024-01-01 10:30 → Monday, Moon', born('2024-01-01T10:30').timePlanet === 'Mo');
+  const dawn = born('2024-01-01T06:30:00');
+  check(
+    'Born before sunrise on Monday → still Sunday, Ketu time (p11, p7)',
+    dawn.weekday === 0 && dawn.timePlanet === 'Ke',
+  );
+  check('After that sunrise (7:14) → Monday', born('2024-01-01T07:30:00').weekday === 1);
+}
+// The Moon and Mars sit away from their pakka houses, so the two houses cannot be confused.
+const away: LkPlacement = { Mo: 9, Su: 1, Ma: 11, Me: 7, Ju: 2, Ve: 7, Sa: 10, Ra: 12, Ke: 6 };
+const acts = (weekday: number, timePlanet: GrahaCode) =>
+  chart(away, { ...meta, weekday, timePlanet }).birthTime.actsFromHouse;
+check("Monday evening: Rahu acts from the Moon's pakka house 4 (AS p11, p44)", acts(1, 'Ra') === 4);
+check("Tuesday morning: Jupiter acts from Mars's pakka house 3 (AS p45)", acts(2, 'Ju') === 3);
 check(
-  '2024-01-01 is a Monday; 10:30 → Moon hour',
-  dh.weekday === 1 && hourPlanet(dh.hour) === 'Mo',
-);
-const bd = chart(
-  { Mo: 4, Su: 1, Ma: 3, Me: 7, Ju: 2, Ve: 7, Sa: 10, Ra: 12, Ke: 6 },
-  { ...meta, weekday: 1, hour: 18 },
-);
-check(
-  "Monday evening: Rahu time planet acts from the Moon's house 4 (AS p44)",
-  bd.birthday.planet === 'Mo' && bd.birthTime.planet === 'Ra' && bd.birthTime.actsFromHouse === 4,
+  'Every weekday uses the p11 table, Sunday to Saturday',
+  [0, 1, 2, 3, 4, 5, 6].map((d) => acts(d, 'Su')).join() === '1,4,3,7,9,7,10',
 );
 
 // --- A real chart -----------------------------------------------------------------------------
@@ -211,6 +325,7 @@ check(
     utcMs: localToUtc(local, 'Asia/Kolkata'),
     latitude: 28.6139,
     longitude: 77.209,
+    timeZone: 'Asia/Kolkata',
     birthDateTime: local,
   });
   const h = (g: GrahaCode) => c.planets.find((x) => x.code === g)!.house;
@@ -325,25 +440,54 @@ check(
   );
   const harsh = LK_REMEDIES.flatMap((g) =>
     [...g.en, ...g.hi]
-      .filter((s) => !s.held && BANNED.test(s.text))
+      .filter((s) => !s.omit && BANNED.test(s.text))
       .map((s) => `${g.code}: ${s.text}`),
   );
   check(
-    'Remedies: harsh wording only in held lines (plan §G, §H0)',
+    'Remedies: harsh wording only in omitted lines (plan §G, §H0)',
     !harsh.length,
     harsh.join(' | '),
   );
-  const held = LK_REMEDIES.flatMap((g) => g.en).filter((s) => s.held).length;
-  check('Remedies: flagged [S] lines are kept, marked held', held >= 70, `${held}`);
+  const steps = LK_REMEDIES.flatMap((g) => [...g.en, ...g.hi]);
+  const shown = steps.filter((x) => !x.omit).map((x) => x.text);
+  check(
+    'Remedies: omitted lines stay in the catalogue with a reason (§H0)',
+    steps.length - shown.length === 77,
+    `${steps.length - shown.length}`,
+  );
+  // §H0: nothing shown may ask for these. "No alcohol", "No ivory" and similar don'ts are fine.
+  const RISKY =
+    /\b(cow urine|deer|snakes|goats?|parrot|rabbit|rum|pyre|cremation|graveyard|intercourse|heated gold|body weight|sweeper)\b|गोमूत्र|मृगछाला|हिरण|साँपों को|तोता|खरगोश|रम$|चिता|श्मशान|कब्रिस्तान|दिन में संबंध|वज़न बराबर|बुझा दूध/i;
+  const SAFE = /shelter|आश्रय|^No |न पालें|chana to goats/;
+  const risky = shown.filter((x) => RISKY.test(x) && !SAFE.test(x));
+  check('Remedies: no shown line breaks the §H0 decisions', !risky.length, risky.join(' | '));
+
+  // The charity rule must drop a step in both languages or in neither. Venus 12 is the one
+  // exception: only the Hindi list has a line about donating a cow.
+  const uneven = LK_REMEDIES.filter(
+    (g) => !['helper', 'marriage', 'makaan', 'family', 'donts'].includes(g.section),
+  )
+    .flatMap((g) =>
+      GRAHA_ORDER.filter((p) => {
+        const drops = (lang: 'en' | 'hi') =>
+          g[lang].some((x) => !x.omit && lkGivesAway(x.text, lang, [p]));
+        return drops('en') !== drops('hi');
+      }).map((p) => `${g.code}/${p}`),
+    )
+    .filter((x) => x !== 'cell-Ve-12/Ve');
+  check(
+    'Remedies: the exalted-planet rule acts alike in English and Hindi',
+    !uneven.length,
+    uneven.join(', '),
+  );
 
   // Deterministic sample of charts.
   let seed = 7;
   const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
-  // Text held in one set and free in another (e.g. "No ivory") is not a leak.
-  const steps = LK_REMEDIES.flatMap((g) => [...g.en, ...g.hi]);
-  const freeTexts = new Set(steps.filter((x) => !x.held).map((x) => x.text));
-  const heldTexts = new Set(
-    steps.filter((x) => x.held && !freeTexts.has(x.text)).map((x) => x.text),
+  // Text omitted in one set and shown in another is not a leak.
+  const freeTexts = new Set(shown);
+  const omittedTexts = new Set(
+    steps.filter((x) => x.omit && !freeTexts.has(x.text)).map((x) => x.text),
   );
   const order = ['wake', 'enemy', 'sinful', 'troubled', 'mercury'];
   let fails: string[] = [];
@@ -363,8 +507,8 @@ check(
     }
     const idx = picks.map((p) => order.indexOf(p.step));
     if (idx.some((v, i) => i && v < idx[i - 1])) why.push('out of §C order');
-    if (all.some((p) => [...p.steps.en, ...p.steps.hi].some((t) => heldTexts.has(t))))
-      why.push('held line shown');
+    if (all.some((p) => [...p.steps.en, ...p.steps.hi].some((t) => omittedTexts.has(t))))
+      why.push('omitted line shown');
     if (all.some((p) => p.steps.en.some((t) => lkGivesAway(t, 'en', exalted))))
       why.push('gives away exalted things');
     if (all.some((p) => !p.reason.en || !/[ऀ-ॿ]/.test(p.reason.hi))) why.push('reason missing');
@@ -377,7 +521,7 @@ check(
     if (why.length) fails.push(`#${n} ${JSON.stringify(houses)}: ${why.join(', ')}`);
   }
   check(
-    "Remedies: 300 sample charts follow §C (≤3 active, order, no fixed planets, no held lines, don'ts first)",
+    "Remedies: 300 sample charts follow §C (≤3 active, order, no fixed planets, no omitted lines, don'ts first)",
     !fails.length,
     fails.slice(0, 3).join('\n'),
   );
@@ -395,6 +539,535 @@ check(
     r.combos.some((p) => p.code === 'pair-Ju-Ra'),
   );
   check('Remedies: rules start with one-at-a-time', r.rules[0].code === 'rule-one');
+}
+
+// --- P4 varshphal ------------------------------------------------------------------------------
+{
+  const perm = (xs: number[]) =>
+    xs.length === 12 && new Set(xs).size === 12 && xs.every((x) => x >= 1 && x <= 12);
+  check('Varshphal: table has 120 rows', LK_VARSHPHAL_TABLE.length === 120);
+  const badRows = LK_VARSHPHAL_TABLE.map((r, i) => (perm(r) ? 0 : i + 1)).filter(Boolean);
+  check(
+    'Varshphal: every row is a permutation of houses 1–12',
+    !badRows.length,
+    `rows ${badRows.join(',')}`,
+  );
+  const badBlocks: string[] = [];
+  for (let b = 0; b < 10; b++)
+    for (let c = 0; c < 12; c++) {
+      const col = LK_VARSHPHAL_TABLE.slice(b * 12, b * 12 + 12).map((r) => r[c]);
+      if (!perm(col)) badBlocks.push(`block ${b + 1} col ${c + 1}`);
+    }
+  check(
+    'Varshphal: each 12-year block visits every house once per column',
+    !badBlocks.length,
+    badBlocks.join('; '),
+  );
+  check(
+    'Varshphal: year 1 row starts 1 9 10 (AS p71)',
+    LK_VARSHPHAL_TABLE[0].slice(0, 3).join() === '1,9,10',
+  );
+
+  const cyc = LK_AGE_RULERS.reduce((n, r) => n + r.to - r.from + 1, 0);
+  check('Varshphal: 35-year ruler cycle covers 35 years', cyc === 35);
+  check(
+    'Varshphal: age 36 ruled by Saturn, 118 by Ketu',
+    ageRuler(36).planet === 'Sa' && ageRuler(118).planet === 'Ke',
+  );
+  check(
+    'Varshphal: mahadasha years total 120',
+    Object.values(LK_MAHADASHA_YEARS).reduce((a, b) => a + b, 0) === 120,
+  );
+  check('Varshphal: travel text for all 12 Ketu houses', Object.keys(LK_TRAVEL).length === 12);
+
+  check(
+    'Varshphal: before first birthday = year 1',
+    lkCurrentAge('2000-06-15T10:00', new Date(Date.UTC(2000, 11, 1))) === 1,
+  );
+  check(
+    'Varshphal: on 30th birthday = year 31',
+    lkCurrentAge('2000-06-15T10:00', new Date(Date.UTC(2030, 5, 15))) === 31,
+  );
+  check(
+    'Varshphal: day before 30th birthday = year 30',
+    lkCurrentAge('2000-06-15T10:00', new Date(Date.UTC(2030, 5, 14))) === 30,
+  );
+
+  const birth = chart({ Su: 1, Mo: 5, Ma: 11, Me: 1, Ju: 3, Ve: 2, Sa: 7, Ra: 3, Ke: 9 });
+  const y1 = lalKitabVarshphal({
+    birth,
+    birthDateTime: '2000-06-15T10:00',
+    today: new Date(Date.UTC(2000, 7, 1)),
+    age: 1,
+  });
+  check(
+    'Varshphal: year 1 keeps Sun in house 1 (row 1 col 1 = 1)',
+    y1.planets.find((p) => p.planet === 'Su')!.house === 1,
+  );
+  check(
+    'Varshphal: year 1 runs birth → first birthday',
+    y1.from === '2000-06-15' && y1.to === '2001-06-15',
+  );
+  const y2 = lalKitabVarshphal({
+    birth,
+    birthDateTime: '2000-06-15T10:00',
+    today: new Date(),
+    age: 2,
+  });
+  check(
+    'Varshphal: year 2 moves Sun 1 → 4',
+    y2.planets.find((p) => p.planet === 'Su')!.house === 4,
+  );
+  check(
+    'Varshphal: peak month = Sun house; dates inside the year',
+    y2.peakMonth.month === 4 && y2.peakMonth.from === '2001-09-15',
+  );
+  const cols = deceitColumns({ Su: 1, Mo: 5, Ma: 11, Me: 1, Ju: 3, Ve: 2, Sa: 7, Ra: 3, Ke: 9 });
+  check(
+    'Varshphal: deceit grid starts with the Sun at its house',
+    cols[0][0] === 'Su' && cols[1][0] === 'Mo' && cols[2][0] === 'Ke',
+  );
+  check('Varshphal: empty house 8 → Mars and Saturn in the grid', cols[7].join() === 'Ma,Sa');
+  const sun6 = deceitColumns({ Su: 6, Mo: 5, Ma: 11, Me: 1, Ju: 3, Ve: 2, Sa: 7, Ra: 3, Ke: 9 });
+  check('Varshphal: Sun in 6 is written in column 9', sun6[8][0] === 'Su');
+  check(
+    'Varshphal: no death or longevity words',
+    !/\b(death|dies?|longevity)\b|मृत्यु|मौत/i.test(JSON.stringify({ ...y2, remedies: null })),
+  );
+  const m2 = lalKitabVarshphal({
+    birth: chart({ Mo: 2, Su: 1, Ma: 3, Me: 4, Ju: 5, Ve: 7, Sa: 10, Ra: 9, Ke: 3 }),
+    birthDateTime: '2000-06-15T10:00',
+    today: new Date(),
+    age: 5,
+  });
+  check(
+    'Varshphal: Moon in 2 → no mahadasha (immune)',
+    m2.mahadasha.immune && !m2.mahadasha.watch.length,
+  );
+}
+
+// --- P5 combinations and life areas -----------------------------------------------------------
+{
+  const keys = new Set(LK_PAIRS.map((x) => [...x.planets].sort().join('-')));
+  check('Life: 36 distinct planet pairs', LK_PAIRS.length === 36 && keys.size === 36);
+  const missing: string[] = [];
+  GRAHA_ORDER.forEach((a, i) =>
+    GRAHA_ORDER.slice(i + 1).forEach((b) => {
+      if (!lkPairInfo(a, b)) missing.push(`${a}-${b}`);
+    }),
+  );
+  check('Life: every two planets have a pair entry', !missing.length, missing.join(','));
+  check(
+    'Life: every pair cites a page',
+    LK_PAIRS.every((x) => /^AS p\d/.test(x.source)),
+  );
+
+  const lc = chart({ Su: 1, Mo: 5, Ma: 11, Me: 1, Ju: 3, Ve: 2, Sa: 7, Ra: 3, Ke: 9 });
+  const l = lalKitabLife(lc, 'male');
+  check(
+    'Life: test chart has combos in houses 1 and 3',
+    l.combos.map((x) => x.house).join() === '1,3',
+  );
+  check('Life: Sun+Mercury pair read in house 1', l.combos[0].pairs[0].planets.join() === 'Su,Me');
+  const three = lalKitabLife(
+    chart({ Su: 1, Mo: 1, Ve: 1, Ma: 4, Me: 5, Ju: 6, Sa: 7, Ra: 8, Ke: 2 }),
+  );
+  check(
+    'Life: three in one house → 3 pairs and the group note',
+    three.combos[0].pairs.length === 3 && !!three.combos[0].note,
+  );
+
+  // P5b: pair lines by house and the raj yoga table
+  const lines = Object.entries(LK_PAIR_HOUSE);
+  check(
+    'Pair house: 35 pairs, keyed in the book order (no Rahu–Ketu)',
+    lines.length === 35 &&
+      lines.every(([k]) => LK_PAIRS.some((x) => x.planets.join('-') === k)) &&
+      !LK_PAIR_HOUSE['Ra-Ke'],
+  );
+  const dup = lines.flatMap(([k, v]) => {
+    const seen = v.flatMap((x) => x.houses.map((h) => `${k}:${h}:${x.side}`));
+    return seen.filter((x, i) => seen.indexOf(x) !== i);
+  });
+  check('Pair house: one line per house and side', !dup.length, dup.join(','));
+  check(
+    'Pair house: English and Hindi everywhere, houses 1–12',
+    lines.every(([, v]) =>
+      v.every(
+        (x) => x.text.en && /[ऀ-ॿ]/.test(x.text.hi) && x.houses.every((h) => h >= 1 && h <= 12),
+      ),
+    ),
+  );
+  const harsh = lines.flatMap(([k, v]) =>
+    v
+      .filter(
+        (x) =>
+          /\b(death|dies?|suicide|childless|widow|lifespan|impoten|blind)/i.test(x.text.en) ||
+          /मौत|मृत्यु|आत्महत्या|खुदकुशी|लावल्द|विधवा|बेवा|नामर्द|अल्पायु/.test(x.text.hi),
+      )
+      .map((x) => `${k}:${x.houses.join('/')}`),
+  );
+  check('Pair house: no death, lifespan or childlessness wording', !harsh.length, harsh.join(','));
+  check(
+    'Pair house: Jupiter+Rahu in 3 read for the test chart',
+    !!l.combos[1].pairs[0].houseLine &&
+      lkPairHouseLine('Ra', 'Ju', 3, 'troubled')?.text.en ===
+        lkPairHouseLine('Ju', 'Ra', 3, 'troubled')?.text.en,
+  );
+  check(
+    'Pair house: only one side given → that side is returned and labelled',
+    lkPairHouseLine('Ju', 'Ma', 7, 'good')?.side === 'troubled' &&
+      lkPairHouseLine('Su', 'Ke', 5, 'good') === null,
+  );
+  check(
+    'Raj yoga: 25 rows, only row 18 left out',
+    LK_RAJ_YOGAS.length === 25 && !LK_RAJ_YOGAS.some((r) => r.no === 18),
+  );
+  const row4 = { Su: 1, Ju: 4, Sa: 7, Ma: 10, Mo: 2, Me: 1, Ve: 2, Ra: 3, Ke: 9 };
+  check(
+    'Raj yoga: Sun 1, Jupiter 4, Saturn 7, Mars 10 matches row 4 only',
+    rajYoga(row4)
+      .matched.map((m) => m.no)
+      .join() === '4',
+  );
+  const row24 = { Sa: 1, Ma: 1, Mo: 3, Ju: 4, Ve: 5, Su: 6, Me: 7, Ra: 2, Ke: 8 } as const;
+  check(
+    'Raj yoga: row 24 matches with Venus in 5, not without it',
+    rajYoga(row24)
+      .matched.map((m) => m.no)
+      .join() === '24' && !rajYoga({ ...row24, Ve: 6 }).matched.length,
+  );
+  check('Raj yoga: one planet out → no match', !rajYoga({ ...row4, Ma: 9 }).matched.length);
+  const row22 = { Me: 1, Sa: 9, Ju: 9, Su: 2, Ve: 3, Mo: 6, Ma: 10, Ra: 11, Ke: 6 };
+  check(
+    'Raj yoga: row 22 needs every other planet in 2, 3, 6, 10 or 11',
+    rajYoga(row22).matched.some((m) => m.no === 22) &&
+      !rajYoga({ ...row22, Ke: 5 }).matched.some((m) => m.no === 22),
+  );
+  check('Raj yoga: test chart matches none', !l.rajYoga.matched.length);
+
+  check(
+    'Life: Rahu in 7 → age 21 avoided',
+    marriageAvoid({ Su: 1, Mo: 2, Ma: 3, Me: 4, Ju: 5, Ve: 6, Sa: 8, Ra: 7, Ke: 1 }).ages.includes(
+      21,
+    ),
+  );
+  check(
+    'Life: Sun with Venus → 22 and 25 avoided',
+    marriageAvoid({ Su: 2, Ve: 2, Mo: 3, Ma: 4, Me: 5, Ju: 6, Sa: 8, Ra: 9, Ke: 3 }).ages.join() ===
+      '22,25',
+  );
+  check(
+    'Life: Venus in 7 with no blockers → favourable year',
+    marriageYearOk({ Su: 1, Mo: 2, Ma: 3, Me: 4, Ju: 5, Ve: 7, Sa: 8, Ra: 9, Ke: 10 }),
+  );
+  check(
+    'Life: Moon in 3 blocks the year',
+    !marriageYearOk({ Su: 1, Mo: 3, Ma: 4, Me: 4, Ju: 5, Ve: 7, Sa: 8, Ra: 9, Ke: 10 }),
+  );
+  check(
+    'Life: Mercury in 12 alone does not count',
+    !marriageYearOk({ Su: 1, Mo: 2, Ma: 4, Me: 12, Ju: 5, Ve: 6, Sa: 8, Ra: 9, Ke: 10 }),
+  );
+  check(
+    'Life: favourable years inside 18–45, none avoided',
+    l.marriage.years.every((y) => y >= 18 && y <= 45),
+  );
+  check(
+    'Life: wealth weights 0–100, strongest first',
+    l.wealth.sources.every(
+      (s, i, a) => s.weight <= 100 && (i === 0 || a[i - 1].weight >= s.weight),
+    ),
+  );
+  const sample = [ratandh, sm, blind, debt, fb, js, minor];
+  const areas = sample.flatMap((x) =>
+    lalKitabLife(x).health.areas.map((a) => planet(x, a.planet).tone),
+  );
+  check(
+    'Life: health areas come only from troubled planets',
+    areas.length > 0 && areas.every((tone) => tone === 'bad'),
+  );
+  const txt = JSON.stringify(l);
+  check(
+    'Life: no sex prediction, death or childless words',
+    !/\b(son will|daughter will|boy|girl will|childless|barren|death|dies?|longevity)\b|मृत्यु|निःसंतान|बांझ/i.test(
+      txt,
+    ),
+  );
+}
+
+/* ---------- P6 makaan ---------- */
+{
+  console.log('\nMakaan');
+  check(
+    'Makaan: book example 15 × 7 hand-lengths → remainder 1, good (AS p422)',
+    lkMeasure(15, 7).remainder === 1 && lkMeasure(15, 7).good,
+  );
+  check(
+    'Makaan: remainder 0 reads as row 8 and is not good',
+    !lkMeasure(1, 2).good && lkMeasure(1, 2).remainder === 0 && !!lkMeasure(1, 2).effect,
+  );
+  check(
+    'Makaan: odd remainders good, even bad',
+    [1, 2, 3, 4, 5, 6, 7, 8].every((l) => {
+      const m = lkMeasure(l, 1);
+      return m.good === (m.remainder % 2 === 1);
+    }),
+  );
+  check(
+    'Makaan: beams ÷ 4 → 1 royal, 2 bad, 3 raj yoga',
+    lkBeams(9).remainder === 1 &&
+      lkBeams(10).remainder === 2 &&
+      lkBeams(11).text.en.includes('raj yoga'),
+  );
+  check(
+    'Makaan: 4 corners good, 8 corners not',
+    lkPlot(4)?.good === true && lkPlot(8)?.good === false && lkPlot() === null,
+  );
+  check(
+    'Makaan: Saturn building line for every house 1–12',
+    Array.from({ length: 12 }, (_, i) => i + 1).every((h) => !!LK_SATURN_BUILDING[h]?.hi),
+  );
+  check(
+    'Makaan: house-sign codes unique',
+    new Set(LK_HOUSE_SIGNS.map((x) => x.code)).size === LK_HOUSE_SIGNS.length,
+  );
+  const m = lalKitabMakaan(ratandh, {
+    door: 'south',
+    signs: ['sa-dark', 'mab-south', 'zz-none'],
+    rooms: [{ length: 15, width: 7 }],
+    beams: 7,
+    corners: 4,
+  });
+  check(
+    'Makaan: Saturn line follows Saturn’s house',
+    m.saturn.house === planet(ratandh, 'Sa').house &&
+      m.saturn.text === LK_SATURN_BUILDING[m.saturn.house],
+  );
+  check(
+    'Makaan: rooms 1–9 right, 10–12 left',
+    m.rooms.every((r) => r.side === (r.house <= 9 ? 'right' : 'left')),
+  );
+  check('Makaan: south door carries a remedy', m.door?.rank === 4 && !!m.door.remedy);
+  check(
+    'Makaan: ticked signs grouped by planet, unknown codes ignored',
+    m.signs
+      .map((x) => x.planet)
+      .sort()
+      .join() === 'Ma,Sa',
+  );
+  check(
+    'Makaan: bad Mars chart reads Mars signs as troubled',
+    m.signs.find((x) => x.planet === 'Ma')?.tone === 'bad',
+  );
+  check(
+    'Makaan: no answers → no readings',
+    ((e) => !e.door && !e.plot && !e.beams && !e.measures.length && !e.signs.length)(
+      lalKitabMakaan(sm),
+    ),
+  );
+  const seatOf = (h: number) => LK_SEATS.find((s) => s.houses.includes(h));
+  check(
+    'Makaan: 9 seats cover 12 houses and 9 planets once each',
+    LK_SEATS.length === 9 &&
+      new Set(LK_SEATS.map((s) => s.ruler)).size === 9 &&
+      LK_SEATS.flatMap((s) => s.houses)
+        .sort((a, b) => a - b)
+        .join() === '1,2,3,4,5,6,7,8,9,10,11,12',
+  );
+  check(
+    'Makaan: book seats — Moon 4 north-east (p424), house 9 centre, house 5 east (p65)',
+    seatOf(4)?.dir === 'ne' &&
+      seatOf(4)?.ruler === 'Mo' &&
+      seatOf(9)?.dir === 'c' &&
+      seatOf(5)?.dir === 'e',
+  );
+  check(
+    'Makaan: Saturn (iron safe) is hostile in the Moon’s corner (p424)',
+    !!m.seats.find((s) => s.dir === 'ne')?.hostile.includes('Sa'),
+  );
+  check(
+    'Makaan: only the south-west allows gold and silver back in (p424)',
+    m.seats
+      .filter((s) => s.allows)
+      .map((s) => s.dir)
+      .join() === 'sw',
+  );
+  const juBad = [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12]
+    .map((h) =>
+      lalKitabMakaan(chart({ Su: 4, Sa: h, Ma: 4, Mo: 2, Ju: 7, Ve: 3, Me: 5, Ra: 11, Ke: 5 })),
+    )
+    .flatMap((x) => x.seats.filter((s) => s.dir === 'sw'));
+  check(
+    'Makaan: a troubled Jupiter in house 7 keeps gold out of the south-west',
+    juBad.some((s) => !s.allows) &&
+      juBad.every((s) => !s.allows === s.planets.some((p) => p.code === 'Ju' && p.tone === 'bad')),
+  );
+  check(
+    'Makaan: water and worship only in the north-east (p423)',
+    m.practices.some((p) => p.text.en.includes('water and worship in the north-east')) &&
+      m.seats
+        .filter((s) => s.suits?.en.toLowerCase().includes('worship'))
+        .map((s) => s.dir)
+        .join() === 'ne',
+  );
+  check(
+    'Makaan: every planet sits in one seat; only troubled ones get a keep-out line',
+    m.seats.flatMap((s) => s.planets).length === 9 &&
+      m.seatLines.length ===
+        m.seats.flatMap((s) => s.planets).filter((p) => p.tone === 'bad').length &&
+      m.seatLines.some((l) => l.code === 'mk-seat-Ma'),
+  );
+  check(
+    'Makaan: courtyards pair up both ways (p65)',
+    Object.entries(LK_COURTYARDS).every(
+      ([h, c]) => LK_COURTYARDS[c.courtyard].courtyard === Number(h),
+    ) && Object.keys(LK_COURTYARDS).length === 12,
+  );
+  check(
+    'Makaan: a courtyard line for each occupied house',
+    m.courtyards.length === ratandh.houses.filter((h) => h.planets.length).length,
+  );
+  const mt = JSON.stringify(m) + JSON.stringify(LK_SATURN_BUILDING);
+  check(
+    'Makaan: no death, widow or animal-gift words',
+    !/\b(death|dies?|widow|goat|buffalo|graveyard)\b|मौत|मृत्यु|विधवा|रंडवा|बकरी|भैंस/i.test(mt),
+  );
+}
+
+/* ---------- P7 chart correction ---------- */
+{
+  console.log('\nCorrection');
+  const base = { Su: 5, Me: 5, Ma: 3, Mo: 4, Ju: 9, Ve: 7, Sa: 10, Ra: 12, Ke: 6 } as const;
+  check(
+    'Correction: lagna one sign later moves house 1 to 12, earlier moves 12 to 1',
+    shiftHouse(1, 1) === 12 && shiftHouse(12, -1) === 1 && shiftHouse(7, 0) === 7,
+  );
+  const none = lalKitabCorrection(sm);
+  check(
+    'Correction: no answers → no candidates, best or verdict',
+    !none.candidates.length && none.best === null && none.verdict === null,
+  );
+  check(
+    'Correction: a question for each of the nine planets, with p55 signs',
+    none.questions.length === 9 && none.questions.every((q) => q.areas.en && q.signs?.en),
+  );
+  check(
+    'Correction: every mark places planets in houses 1–12 with EN/HI text',
+    LK_PALM_MARKS.every(
+      (m) =>
+        m.name.en &&
+        m.name.hi &&
+        m.meaning.hi &&
+        Object.values(m.place).every((hs) => hs!.every((h) => h >= 1 && h <= 12)),
+    ) && new Set(LK_PALM_MARKS.map((m) => m.code)).size === LK_PALM_MARKS.length,
+  );
+  const answersFor = (k: number) => {
+    const sp = shiftPlacement(base, k);
+    return Object.fromEntries(
+      GRAHA_ORDER.map((g) => [g, LK_PLANETS[g].good.includes(sp[g]) ? 'good' : 'bad']),
+    ) as Record<GrahaCode, 'good' | 'bad'>;
+  };
+  const fit = lalKitabCorrection(sm, { life: answersFor(0) });
+  check(
+    'Correction: answers that match the birth chart keep it (shift 0)',
+    fit.candidates.length === 7 && fit.best === 0 && /already fits/.test(fit.verdict?.en ?? ''),
+  );
+  const moved = lalKitabCorrection(sm, { life: answersFor(1) });
+  const c1 = moved.candidates.find((c) => c.shift === 1)!;
+  check(
+    'Correction: answers matching the lagna one sign later score 9 of 9 there',
+    c1.matched === 9 && c1.checked === 9,
+  );
+  check(
+    'Correction: a lead of one is called slight, not clear',
+    moved.best === 1 && /not enough/.test(moved.verdict?.en ?? ''),
+  );
+  const runs = [1, 2, 3, -1, -2, -3].map((k) => lalKitabCorrection(sm, { life: answersFor(k) }));
+  const lead = (r: typeof moved) =>
+    r.candidates.find((c) => c.shift === r.best)!.matched -
+    r.candidates.find((c) => c.shift === 0)!.matched;
+  check(
+    'Correction: a lead of two or more suggests checking the birth time, never changing it',
+    runs.some((r) => lead(r) >= 2) &&
+      runs.every((r) =>
+        lead(r) >= 2
+          ? /does not change your chart/.test(r.verdict!.en)
+          : !/clearly/.test(r.verdict!.en),
+      ),
+  );
+  const one = lalKitabCorrection(sm, { life: { Ju: 'bad' } });
+  check(
+    'Correction: one answer is never enough for a clear suggestion',
+    !/clearly/.test(one.verdict?.en ?? ''),
+  );
+  const pm = lalKitabCorrection(chart({ ...base, Ma: 1 }), {
+    marks: ['sword', 'nope', 'sword'],
+    line: 'fish',
+  });
+  const b0 = pm.candidates.find((c) => c.shift === 0)!;
+  check(
+    'Correction: sword mark checks Mars in 1; fish line checks Rahu and Ketu; unknown/duplicate marks ignored',
+    b0.checked === 3 &&
+      b0.checks.find((c) => c.code === 'sword')?.ok === true &&
+      b0.checks.filter((c) => c.kind === 'line').length === 2,
+  );
+  check(
+    'Correction: readings only for ticked marks',
+    pm.readings.map((r) => r.code).join() === 'sword',
+  );
+  check(
+    'Correction: no thief, fraud, coward or death words',
+    !/\b(thief|fraud|coward|cruel|death|dies?)\b|चोर|फरेबी|बुजदिल|दरिद्री|मृत्यु|बेरहम/i.test(
+      JSON.stringify(none),
+    ),
+  );
+}
+
+/* ---------- P8 mind profile ---------- */
+{
+  console.log('\nMind');
+  const nos = LK_BRAIN_HOUSES.map((b) => b.no);
+  check(
+    'Mind: brain houses 1–42 except 37, each once, chart houses 1–12, EN/HI',
+    nos.length === 41 &&
+      new Set(nos).size === 41 &&
+      !nos.includes(37) &&
+      LK_BRAIN_HOUSES.every(
+        (b) => b.house >= 1 && b.house <= 12 && b.planets.length && b.quality.hi && b.text.hi,
+      ),
+  );
+  check(
+    'Mind: book example — Jupiter in 4 brings out sympathy (brain house 21, AS p353)',
+    lalKitabMind(chart({ ...{ Su: 5, Me: 5, Ma: 3, Mo: 1, Ve: 7, Sa: 10, Ra: 12, Ke: 6 }, Ju: 4 }))
+      .houses.find((h) => h.house === 4)!
+      .qualities.some((q) => q.no === 21),
+  );
+  check(
+    'Mind: book example — Saturn in 8 brings out self-regard (brain house 14, AS p353)',
+    lalKitabMind(chart({ Su: 5, Me: 5, Ma: 3, Mo: 4, Ju: 9, Ve: 7, Sa: 8, Ra: 12, Ke: 6 }))
+      .houses.find((h) => h.house === 8)!
+      .qualities.some((q) => q.no === 14),
+  );
+  const mind = lalKitabMind(sm);
+  check(
+    'Mind: only occupied houses, in order',
+    mind.houses.map((h) => h.house).join() === '3,4,5,6,7,9,10,12',
+  );
+  check(
+    'Mind: ★ only where a brain house’s own planet sits; 27+ marked as results',
+    mind.houses.every((h) =>
+      h.qualities.every(
+        (q) => q.strong === q.planets.some((g) => h.planets.includes(g)) && q.result === q.no >= 27,
+      ),
+    ) && mind.strong.every((q) => q.strong),
+  );
+  check(
+    'Mind: no revenge, theft, fraud, ruin or foolish words',
+    !/\b(revenge|theft|thief|fraud|ruin|fool(ish)?|stupid|deceit)\b|चोरी|धोखेबाज़?|तबाही|बेवकूफ़?|फरेब/i.test(
+      JSON.stringify(LK_BRAIN_HOUSES),
+    ),
+  );
 }
 
 console.log(failed ? `\n${failed} check(s) FAILED` : '\nAll Lal Kitab checks passed');

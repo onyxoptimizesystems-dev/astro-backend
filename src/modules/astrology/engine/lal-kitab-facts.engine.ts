@@ -63,7 +63,8 @@ export function chartKinds(p: LkPlacement): LkNote[] {
     );
   const nodeDharmi = p.Ra === 4 || p.Ke === 4 || together(p, 'Ra', 'Mo') || together(p, 'Ke', 'Mo');
   const satDharmi = p.Sa === 11 || together(p, 'Sa', 'Ju');
-  if (nodeDharmi || satDharmi)
+  // AS p11–12 joins the two with "और": Rahu/Ketu and Saturn must both be bound.
+  if (nodeDharmi && satDharmi)
     out.push(
       note(
         'dharmi',
@@ -272,7 +273,7 @@ export function emptyHouseRules(p: LkPlacement): LkNote[] {
 
 export function rinPitri(p: LkPlacement): LkRinPitri[] {
   const out: LkRinPitri[] = [];
-  for (const r of LK_RIN_PITRI)
+  for (const r of LK_RIN_PITRI.filter((x) => !x.outside.includes(p[x.planet])))
     for (const h of r.houses) {
       const by = occupants(p, h).filter((o) => r.by.includes(o));
       if (by.length)
@@ -282,9 +283,9 @@ export function rinPitri(p: LkPlacement): LkRinPitri[] {
 }
 
 /**
- * Planet of fortune (AS p43, p389–390), in order: Jupiter+Saturn together → house 11's planet;
- * exalted planets; good planets in the closed fist; then houses 9, 3, 11, 6, 12, 8.
- * Ties go to the stronger planet (AS p9). The book's wording is loose — owner to review.
+ * Planet of fortune (AS p389–390), in order: exalted planets; planets in their pakka, then own
+ * house, unless troubled; good planets in the closed fist; then houses 9, 3, 11, 6, 12, 8.
+ * Ties go to the stronger planet (AS p9). AS p43's Jupiter + Saturn rule is about age, not fortune.
  */
 export function fortune(
   p: LkPlacement,
@@ -301,18 +302,24 @@ export function fortune(
     const nm = LK_PLANET_NAMES[g];
     return { planet: g, house: p[g], step, en: `${nm.en} — ${en}`, hi: `${nm.hi} — ${hi}` };
   };
-  if (together(p, 'Ju', 'Sa')) {
-    const r = pick(
-      occupants(p, 11),
-      'jupiter-saturn',
-      'house 11 decides when Jupiter and Saturn sit together',
-      'बृहस्पति+शनि साथ — खाना 11 का ग्रह',
-    );
-    if (r) return r;
-  }
   const exalted = planets.filter((x) => x.uchch || x.exaltedBy.length).map((x) => x.code);
   const fromExalted = pick(exalted, 'exalted', 'gives exalted results', 'उच्च फल देने वाला');
   if (fromExalted) return fromExalted;
+  const sound = planets.filter((x) => x.tone !== 'bad').map((x) => x.code);
+  const fromHome =
+    pick(
+      sound.filter((g) => LK_PLANETS[g].pakka.includes(p[g])),
+      'home',
+      'sits in its fixed (pakka) house',
+      'अपने पक्के घर में',
+    ) ??
+    pick(
+      sound.filter((g) => LK_PLANETS[g].own.includes(p[g])),
+      'home',
+      'sits in its own house',
+      'अपने घर में',
+    );
+  if (fromHome) return fromHome;
   const fist = LK_FIST.flatMap((h) => occupants(p, h));
   const goodFist = fist.filter((g) => planets.find((x) => x.code === g)?.tone !== 'bad');
   const fromFist = pick(

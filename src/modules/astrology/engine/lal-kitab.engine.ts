@@ -3,11 +3,21 @@
  * houses counted whole-sign; signs themselves are ignored) and computes every grammar fact.
  * Pure maths; nothing stored. Never mixes in Vedic or KP rules.
  */
-import { GRAHA_ORDER, GrahaCode, LK_FIST, LK_HOUR_PLANET, LK_WEEKDAY_PLANET } from '../constants';
+import {
+  GRAHA_ORDER,
+  GrahaCode,
+  LK_DAWN_MINUTES,
+  LK_DAY_HOURS,
+  LK_DUSK_MINUTES,
+  LK_FIST,
+  LK_WEEKDAY_HOUSE,
+  LK_WEEKDAY_PLANET,
+} from '../constants';
 import type { LkChart, LkNote } from '../interfaces/lal-kitab.interface';
 import { houseFrom, signOf } from './chart.utils';
 import { grahaState } from './ephemeris.engine';
 import { siderealAscendant } from './lagna.engine';
+import { sunTimes } from './panchang.engine';
 import {
   aspects,
   houseStates,
@@ -42,6 +52,7 @@ export interface LkBirthInput {
   utcMs: number;
   latitude: number;
   longitude: number;
+  timeZone: string;
   /** Local civil birth date-time, "YYYY-MM-DDTHH:mm[:ss]". */
   birthDateTime: string;
 }
@@ -75,20 +86,44 @@ export function lkPlacement(utcMs: number, latitude: number, longitude: number):
   ) as LkPlacement;
 }
 
-/** Weekday (0 = Sunday) and hour of a local "YYYY-MM-DDTHH:mm" string. */
-export function localDayHour(local: string): { weekday: number; hour: number } {
-  const [d, t = '00:00'] = local.split('T');
-  const [y, m, day] = d.split('-').map(Number);
-  return { weekday: new Date(Date.UTC(y, m - 1, day)).getUTCDay(), hour: Number(t.split(':')[0]) };
+/** Sunrise and sunset in minutes of the local day. */
+export interface LkSunMinutes {
+  rise: number;
+  set: number;
+}
+/** Used only where the Sun does not rise or set that day. */
+const EQUAL_DAY: LkSunMinutes = { rise: 6 * 60, set: 18 * 60 };
+
+/** Planet of the birth time, from minutes of the local day (AS p7). */
+export function birthTimePlanet(minutes: number, sun: LkSunMinutes): GrahaCode {
+  if (minutes < sun.rise - LK_DAWN_MINUTES) return 'Sa';
+  if (minutes < sun.rise) return 'Ke';
+  if (minutes >= sun.set + LK_DUSK_MINUTES) return 'Sa';
+  if (minutes >= sun.set) return 'Ra';
+  return LK_DAY_HOURS.find((h) => minutes < h.until)?.planet ?? 'Ra';
 }
 
-export const hourPlanet = (hour: number): GrahaCode =>
-  LK_HOUR_PLANET.find((h) => hour >= h.from && hour < h.to)?.planet ?? 'Sa';
+/** Weekday (0 = Sunday), counted from sunrise (AS p11), and the birth-time planet. */
+export function birthDayTime(
+  input: Pick<LkBirthInput, 'utcMs' | 'latitude' | 'longitude' | 'timeZone' | 'birthDateTime'>,
+): { weekday: number; timePlanet: GrahaCode } {
+  const [date, time = '00:00'] = input.birthDateTime.split('T');
+  const [h, m] = time.split(':').map(Number);
+  const minutes = h * 60 + m;
+  const { rise, set } = sunTimes(date, input);
+  const local = (utc: number) => minutes + (utc - input.utcMs) / 60_000;
+  const sun = rise === null || set === null ? EQUAL_DAY : { rise: local(rise), set: local(set) };
+  const civil = new Date(`${date}T00:00:00Z`).getUTCDay();
+  return {
+    weekday: minutes < sun.rise ? (civil + 6) % 7 : civil,
+    timePlanet: birthTimePlanet(minutes, sun),
+  };
+}
 
 /** All grammar facts for a placement. Separate from the ephemeris so tests can feed charts. */
 export function lkAnalyse(
   p: LkPlacement,
-  meta: { profileId: string; name: string; weekday: number; hour: number },
+  meta: { profileId: string; name: string; weekday: number; timePlanet: GrahaCode },
 ): LkChart {
   const planets = planetStates(p);
   const moon = moonChart(p);
@@ -117,18 +152,16 @@ export function lkAnalyse(
     fortune: { birth: fortune(p, planets), moonChart: fortune(moon, moonPlanets) },
     moonChart: GRAHA_ORDER.map((g) => ({ planet: g, house: moon[g] })),
     birthday: { planet: birthdayPlanet, weekday: meta.weekday },
-    birthTime: { planet: hourPlanet(meta.hour), actsFromHouse: p[birthdayPlanet] },
+    birthTime: { planet: meta.timePlanet, actsFromHouse: LK_WEEKDAY_HOUSE[meta.weekday] },
     minorYears: isMinor(p) ? minorYears(p) : null,
     notes: LK_NOTES,
   };
 }
 
 export function lalKitabChart(input: LkBirthInput): LkChart {
-  const { weekday, hour } = localDayHour(input.birthDateTime);
   return lkAnalyse(lkPlacement(input.utcMs, input.latitude, input.longitude), {
     profileId: input.profileId,
     name: input.name,
-    weekday,
-    hour,
+    ...birthDayTime(input),
   });
 }

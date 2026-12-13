@@ -14,6 +14,8 @@ export const LK_HOUSES: LkHouse[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 export interface LkPlanetInfo {
   /** Fixed homes (pakka ghar), AS p6, p14. */
   pakka: number[];
+  /** Houses of the signs it rules, AS p14 (Rahu and Ketu per its note on 12 and 6). */
+  own: number[];
   /** Exalted / debilitated houses, AS p14. */
   uchch: number[];
   neech: number[];
@@ -38,6 +40,7 @@ export const LK_STRENGTH: GrahaCode[] = ['Su', 'Mo', 'Ve', 'Ju', 'Ma', 'Me', 'Sa
 export const LK_PLANETS: Record<GrahaCode, LkPlanetInfo> = {
   Ju: {
     pakka: [2, 5, 9, 11, 12],
+    own: [9, 12],
     uchch: [4],
     neech: [10],
     // AS p55 leaves 11 out; it is a pakka house, so it counts as good.
@@ -52,8 +55,8 @@ export const LK_PLANETS: Record<GrahaCode, LkPlanetInfo> = {
     wakeHi: 'कारोबार शुरू करने पर या 16 साल के बाद',
   },
   Su: {
-    // 1 is the main pakka house; 5 per AS p12's sathi example (Sun 10 with Saturn 5).
-    pakka: [1, 5],
+    pakka: [1],
+    own: [5],
     uchch: [1],
     neech: [7],
     good: [1, 2, 3, 4, 5, 8, 9, 11, 12],
@@ -68,6 +71,7 @@ export const LK_PLANETS: Record<GrahaCode, LkPlanetInfo> = {
   },
   Mo: {
     pakka: [4],
+    own: [4],
     uchch: [2],
     neech: [8],
     good: [1, 2, 3, 4, 5, 7, 9],
@@ -82,6 +86,7 @@ export const LK_PLANETS: Record<GrahaCode, LkPlanetInfo> = {
   },
   Ve: {
     pakka: [7],
+    own: [2, 7],
     uchch: [12],
     neech: [6],
     good: [2, 3, 4, 5, 7, 8, 10, 11, 12],
@@ -96,6 +101,7 @@ export const LK_PLANETS: Record<GrahaCode, LkPlanetInfo> = {
   },
   Ma: {
     pakka: [3, 8],
+    own: [1, 8],
     uchch: [10],
     neech: [4],
     good: [1, 2, 3, 5, 6, 7, 9, 10, 11, 12],
@@ -110,6 +116,7 @@ export const LK_PLANETS: Record<GrahaCode, LkPlanetInfo> = {
   },
   Me: {
     pakka: [7],
+    own: [3, 6],
     uchch: [6],
     neech: [12],
     good: [1, 2, 4, 5, 6, 7],
@@ -124,6 +131,7 @@ export const LK_PLANETS: Record<GrahaCode, LkPlanetInfo> = {
   },
   Sa: {
     pakka: [8, 10],
+    own: [10, 11],
     uchch: [7],
     neech: [1],
     good: [2, 3, 7, 8, 9, 10, 11, 12],
@@ -138,6 +146,7 @@ export const LK_PLANETS: Record<GrahaCode, LkPlanetInfo> = {
   },
   Ra: {
     pakka: [12],
+    own: [12],
     uchch: [3, 6],
     neech: [9, 12],
     good: [3, 4, 6],
@@ -152,6 +161,7 @@ export const LK_PLANETS: Record<GrahaCode, LkPlanetInfo> = {
   },
   Ke: {
     pakka: [6],
+    own: [6],
     uchch: [9, 12],
     neech: [3, 6],
     good: [1, 2, 7, 9, 10, 11, 12],
@@ -318,6 +328,8 @@ export const LK_RIN_PITRI: {
   planet: GrahaCode;
   houses: number[];
   by: GrahaCode[];
+  /** No debt while the planet itself sits in one of these (AS p34 table, "बाहर हो"). */
+  outside: number[];
   en: string;
   hi: string;
 }[] = [
@@ -325,26 +337,64 @@ export const LK_RIN_PITRI: {
     planet: 'Ju',
     houses: [2, 5, 9, 12],
     by: ['Ve', 'Me', 'Ra'],
+    outside: [2, 3, 5, 6, 9, 12],
     en: 'Ancestral debt (pitri rin)',
     hi: 'पितृ ऋण',
   },
-  { planet: 'Su', houses: [5], by: ['Ve', 'Sa', 'Ra', 'Ke'], en: 'Debt of self', hi: 'स्वयं ऋण' },
-  { planet: 'Mo', houses: [4], by: ['Ke'], en: "Mother's debt", hi: 'मातृ ऋण' },
-  { planet: 'Ve', houses: [2, 7], by: ['Su', 'Mo', 'Ra'], en: "Wife's debt", hi: 'स्त्री ऋण' },
-  { planet: 'Ma', houses: [1, 8], by: ['Me', 'Ke'], en: "Relatives' debt", hi: 'रिश्तेदारी ऋण' },
-  { planet: 'Me', houses: [3, 6], by: ['Mo'], en: 'Sister / daughter debt', hi: 'बहन/बेटी ऋण' },
+  {
+    planet: 'Su',
+    houses: [5],
+    by: ['Ve', 'Sa', 'Ra', 'Ke'],
+    outside: [1, 11],
+    en: 'Debt of self',
+    hi: 'स्वयं ऋण',
+  },
+  { planet: 'Mo', houses: [4], by: ['Ke'], outside: [4], en: "Mother's debt", hi: 'मातृ ऋण' },
+  {
+    planet: 'Ve',
+    houses: [2, 7],
+    by: ['Su', 'Mo', 'Ra'],
+    outside: [1, 8],
+    en: "Wife's debt",
+    hi: 'स्त्री ऋण',
+  },
+  {
+    planet: 'Ma',
+    houses: [1, 8],
+    by: ['Me', 'Ke'],
+    outside: [7],
+    en: "Relatives' debt",
+    hi: 'रिश्तेदारी ऋण',
+  },
+  {
+    planet: 'Me',
+    houses: [3, 6],
+    by: ['Mo'],
+    outside: [2, 12],
+    en: 'Sister / daughter debt',
+    hi: 'बहन/बेटी ऋण',
+  },
   {
     planet: 'Sa',
     houses: [10, 11],
     by: ['Su', 'Mo', 'Ma'],
+    outside: [3, 4],
     en: 'Debt of cruelty',
     hi: 'निर्दयता ऋण',
   },
-  { planet: 'Ra', houses: [12], by: ['Su', 'Ve', 'Ma'], en: "Unborn's debt", hi: 'अजन्मे का ऋण' },
+  {
+    planet: 'Ra',
+    houses: [12],
+    by: ['Su', 'Ve', 'Ma'],
+    outside: [6],
+    en: "Unborn's debt",
+    hi: 'अजन्मे का ऋण',
+  },
   {
     planet: 'Ke',
     houses: [6],
     by: ['Mo', 'Ma'],
+    outside: [2],
     en: 'Debt of the dog (natural debt)',
     hi: 'कुत्ते का ऋण',
   },
@@ -398,23 +448,29 @@ export const LK_PLANET_RELATIVE: Record<GrahaCode, { en: string; hi: string }> =
 
 /** Weekday of birth → birthday planet (AS p11). Index 0 = Sunday. */
 export const LK_WEEKDAY_PLANET: GrahaCode[] = ['Su', 'Mo', 'Ma', 'Me', 'Ju', 'Ve', 'Sa'];
+/**
+ * The one pakka house of each birthday planet, from the AS p11 table made for this rule. The
+ * birth-time planet acts from here, wherever the birthday planet sits. Index 0 = Sunday.
+ */
+export const LK_WEEKDAY_HOUSE: number[] = [1, 4, 3, 7, 9, 7, 10];
 
 /**
- * Hour of birth → birth-time planet (AS p7 planet hours). The book names day parts, not clock
- * hours; boundaries here are an interpretation (local clock time) for the owner to confirm.
+ * Daytime hours of the birth-time planet, in minutes of the local day (AS p7). The book leaves
+ * 3–4 pm unnamed; it goes to Mercury, whose table entry is "4 pm" (owner's decision, 12 Dec 2026).
+ * Ketu, Jupiter, Rahu and Saturn follow the Sun: see `birthTimePlanet`.
  */
-export const LK_HOUR_PLANET: { from: number; to: number; planet: GrahaCode }[] = [
-  { from: 0, to: 4, planet: 'Sa' },
-  { from: 4, to: 6, planet: 'Ke' },
-  { from: 6, to: 8, planet: 'Ju' },
-  { from: 8, to: 10, planet: 'Su' },
-  { from: 10, to: 12, planet: 'Mo' },
-  { from: 12, to: 13, planet: 'Ma' },
-  { from: 13, to: 15, planet: 'Ve' },
-  { from: 15, to: 17, planet: 'Me' },
-  { from: 17, to: 19, planet: 'Ra' },
-  { from: 19, to: 24, planet: 'Sa' },
+export const LK_DAY_HOURS: { until: number; planet: GrahaCode }[] = [
+  { until: 8 * 60, planet: 'Ju' },
+  { until: 10 * 60, planet: 'Su' },
+  { until: 11 * 60, planet: 'Mo' },
+  { until: 13 * 60, planet: 'Ma' },
+  { until: 15 * 60, planet: 'Ve' },
+  { until: 18 * 60, planet: 'Me' },
 ];
+/** Ketu's time starts this long before sunrise (AS p7). */
+export const LK_DAWN_MINUTES = 120;
+/** Saturn's night starts when the stars are out (AS p7); taken as 2 ghati after sunset. */
+export const LK_DUSK_MINUTES = 48;
 
 /** Closed fist (band mutthi): treasure brought from birth (AS p63, p388). */
 export const LK_FIST = [1, 4, 7, 10];

@@ -7,7 +7,7 @@
  * - Order: wake a sleeping planet → enemy in its house or pakka house → sinful planets → other
  *   troubled planets → Mercury last. At most 3 active, one done at a time for 40–43 days.
  * - Don'ts override do's: a step that gives away the exalted planet's things is dropped (AS p401).
- * - Catalogue lines marked `held` (owner decision, §H0) are never returned.
+ * - Catalogue lines with an `omit` reason (owner decision, §H0) are never returned.
  */
 import { GrahaCode, LK_PLANET_NAMES, LK_PLANETS, LK_RIN_PITRI, LK_STRENGTH } from '../constants';
 import type {
@@ -45,8 +45,11 @@ const BY_CODE = new Map(LK_REMEDIES.map((g) => [g.code, g]));
 const group = (code: string): LkRemedyGroup | undefined => BY_CODE.get(code);
 
 /** Words that mean giving a thing away, in each language. */
-const GIVE_EN = /\b(donat\w*|give|gives|given|gift\w*)\b/i;
-const GIVE_HI = /दान|दें|बाँट/;
+const GIVE_EN = /\b(donat\w*|(give|gives|given)(?! up\b)|gift\w*)\b/i;
+/** "No gifts of…" is already a don't, not a giving step. */
+const DONT_EN = /^(no|never|don't|don’t)\b/i;
+/** Not the "दान" inside कन्यादान, which is a ceremony. */
+const GIVE_HI = /(?<!कन्या)दान|दें|बाँट/;
 
 /** A planet's things as search words (from LK_PLANET_THINGS), minus words too common to judge by. */
 const thingWords = (g: GrahaCode, lang: 'en' | 'hi'): string[] =>
@@ -61,32 +64,33 @@ const thingWords = (g: GrahaCode, lang: 'en' | 'hi'): string[] =>
 /** True when a step gives away a thing of one of the exalted planets. */
 function givesAway(text: string, lang: 'en' | 'hi', exalted: GrahaCode[]): boolean {
   if (!(lang === 'en' ? GIVE_EN : GIVE_HI).test(text)) return false;
+  if (lang === 'en' && DONT_EN.test(text)) return false;
   const lower = text.toLowerCase();
   return exalted.some((g) =>
     thingWords(g, lang).some((w) =>
       lang === 'en'
         ? new RegExp(`\\b${w.toLowerCase()}`).test(lower)
-        : lower.includes(w.toLowerCase()),
+        : lower.includes(w) || (w.endsWith('ा') && lower.includes(`${w.slice(0, -1)}े`)),
     ),
   );
 }
 
 interface Filtered {
   steps: { en: string[]; hi: string[] };
-  held: number;
+  omitted: number;
   dropped: number;
 }
 
-/** Usable lines of a catalogue group: not held, in the right house, not breaking a don't. */
+/** Usable lines of a catalogue group: not omitted, in the right house, not breaking a don't. */
 function usable(g: LkRemedyGroup, house: number | null, exalted: GrahaCode[]): Filtered {
-  let held = 0;
+  let omitted = 0;
   let dropped = 0;
   const pick = (steps: LkRemedyStep[], lang: 'en' | 'hi') =>
     steps
       .filter((s) => !s.houses || (house !== null && s.houses.includes(house)))
       .filter((s) => {
-        if (s.held) {
-          if (lang === 'en') held++;
+        if (s.omit) {
+          if (lang === 'en') omitted++;
           return false;
         }
         if (givesAway(s.text, lang, exalted)) {
@@ -96,7 +100,7 @@ function usable(g: LkRemedyGroup, house: number | null, exalted: GrahaCode[]): F
         return true;
       })
       .map((s) => s.text);
-  return { steps: { en: pick(g.en, 'en'), hi: pick(g.hi, 'hi') }, held, dropped };
+  return { steps: { en: pick(g.en, 'en'), hi: pick(g.hi, 'hi') }, omitted, dropped };
 }
 
 /** Remediable planets that need help: rashiphal, and troubled or mixed. */
@@ -151,7 +155,7 @@ function reasonOf(c: LkChart, p: LkPlanet, step: LkRemedyPick['step']): LkText {
 }
 
 interface Tally {
-  held: number;
+  omitted: number;
   dropped: number;
 }
 
@@ -161,7 +165,7 @@ function cellPick(c: LkChart, p: LkPlanet, exalted: GrahaCode[], t: Tally): LkRe
   for (const g of [cell, general]) {
     if (!g || g.none) continue;
     const f = usable(g, p.house, exalted);
-    t.held += f.held;
+    t.omitted += f.omitted;
     t.dropped += f.dropped;
     if (!f.steps.en.length) continue;
     const step = stepOf(c, p);
@@ -213,7 +217,7 @@ function comboPicks(c: LkChart, exalted: GrahaCode[], t: Tally): LkRemedyPick[] 
           const g = group(code);
           if (!g || g.none || (g.house !== null && g.house !== h.house)) continue;
           const f = usable(g, h.house, exalted);
-          t.held += f.held;
+          t.omitted += f.omitted;
           t.dropped += f.dropped;
           if (!f.steps.en.length) continue;
           out.push({
@@ -252,7 +256,7 @@ function quickPicks(
       .filter((g): g is LkRemedyGroup => !!g)
       .map((g) => usable(g, null, exalted));
     parts.forEach((f) => {
-      t.held += f.held;
+      t.omitted += f.omitted;
       t.dropped += f.dropped;
     });
     const en = parts.flatMap((f) => f.steps.en);
@@ -285,7 +289,7 @@ function rinRemedies(c: LkChart, exalted: GrahaCode[], t: Tally): LkRinRemedy[] 
     const g = group(`rin-${r.planet}`);
     if (!g) return [];
     const f = usable(g, null, exalted);
-    t.held += f.held;
+    t.omitted += f.omitted;
     t.dropped += f.dropped;
     const debt = LK_RIN_PITRI.find((d) => d.planet === r.planet);
     return [
@@ -552,7 +556,7 @@ export const lkGivesAway = givesAway;
 
 export function lalKitabRemedies(c: LkChart): LkRemedies {
   const exalted = c.planets.filter((p) => p.uchch).map((p) => p.code);
-  const t: Tally = { held: 0, dropped: 0 };
+  const t: Tally = { omitted: 0, dropped: 0 };
   const needy = ordered(c, c.planets.filter(needsRemedy));
   const picks = needy.map((p) => cellPick(c, p, exalted, t)).filter((x): x is LkRemedyPick => !!x);
   const everyone = usable(group('everyone')!, null, exalted);
@@ -591,7 +595,7 @@ export function lalKitabRemedies(c: LkChart): LkRemedies {
     rinPitri: rin,
     marriage: marriage(c),
     forEveryone: everyone.steps,
-    heldForReview: t.held,
+    omitted: t.omitted,
     notes,
   };
 }

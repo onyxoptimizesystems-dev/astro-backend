@@ -198,13 +198,14 @@ export function planetStates(p: LkPlacement): LkPlanet[] {
   });
 }
 
-/** Planets sitting in each other's pakka ghar (sathi, AS p12). */
+/** Planets sitting in each other's own-sign or pakka house (sathi, AS p12). */
 export function sathi(p: LkPlacement): [GrahaCode, GrahaCode][] {
+  const home = (g: GrahaCode, h: number) =>
+    LK_PLANETS[g].own.includes(h) || LK_PLANETS[g].pakka.includes(h);
   const out: [GrahaCode, GrahaCode][] = [];
   GRAHA_ORDER.forEach((a, i) =>
     GRAHA_ORDER.slice(i + 1).forEach((b) => {
-      if (p[a] !== p[b] && LK_PLANETS[b].pakka.includes(p[a]) && LK_PLANETS[a].pakka.includes(p[b]))
-        out.push([a, b]);
+      if (p[a] !== p[b] && home(b, p[a]) && home(a, p[b])) out.push([a, b]);
     }),
   );
   return out;

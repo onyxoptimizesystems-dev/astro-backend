@@ -66,8 +66,8 @@ function modifiers(c: LkChart, p: LkPlanet): LkNote[] {
     out.push(
       note(
         'sleeping',
-        `Asleep: its sight falls on empty houses. It wakes by ${p.wakeEn}.`,
-        `सोया हुआ: इसकी नज़र खाली घरों पर। जागेगा: ${p.wakeHi}।`,
+        `Asleep: the houses that would keep it awake are empty. It wakes by ${p.wakeEn}.`,
+        `सोया हुआ: इसे जगाए रखने वाले घर खाली हैं। जागेगा: ${p.wakeHi}।`,
         'AS p27',
       ),
     );
@@ -105,8 +105,8 @@ function modifiers(c: LkChart, p: LkPlanet): LkNote[] {
     out.push(
       note(
         'sathi',
-        `Partner (sathi) of ${nameEn(other)}: they sit in each other’s fixed houses and do not harm each other.`,
-        `${nameHi(other)} का साथी: एक-दूसरे के पक्के घर में, आपस में नुकसान नहीं।`,
+        `Partner (sathi) of ${nameEn(other)}: they sit in each other’s houses and do not harm each other.`,
+        `${nameHi(other)} का साथी: एक-दूसरे के घर में, आपस में नुकसान नहीं।`,
         'AS p12',
       ),
     );

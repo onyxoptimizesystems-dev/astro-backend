@@ -14,6 +14,11 @@ import { dailyPanchang } from '../src/modules/astrology/engine/daily-panchang.en
 import { kpChart } from '../src/modules/astrology/engine/kp.engine';
 import { lalKitabPredictions } from '../src/modules/astrology/engine/lal-kitab-predictions.engine';
 import { lalKitabRemedies } from '../src/modules/astrology/engine/lal-kitab-remedies.engine';
+import { lalKitabLife } from '../src/modules/astrology/engine/lal-kitab-life.engine';
+import { lalKitabMakaan } from '../src/modules/astrology/engine/lal-kitab-makaan.engine';
+import { lalKitabCorrection } from '../src/modules/astrology/engine/lal-kitab-correction.engine';
+import { lalKitabMind } from '../src/modules/astrology/engine/lal-kitab-mind.engine';
+import { lalKitabVarshphal } from '../src/modules/astrology/engine/lal-kitab-varshphal.engine';
 import { lalKitabChart } from '../src/modules/astrology/engine/lal-kitab.engine';
 import { kpPromise, kpPromises } from '../src/modules/astrology/engine/kp-promise.engine';
 import { kpTimeline } from '../src/modules/astrology/engine/kp-timeline.engine';
@@ -168,6 +173,18 @@ async function run(): Promise<void> {
     write('sample-lal-kitab.json', lalKitab);
     write('sample-lal-kitab-predictions.json', lalKitabPredictions(lalKitab));
     write('sample-lal-kitab-remedies.json', lalKitabRemedies(lalKitab));
+    write('sample-lal-kitab-life.json', lalKitabLife(lalKitab, profile.gender));
+    write('sample-lal-kitab-makaan.json', lalKitabMakaan(lalKitab));
+    write('sample-lal-kitab-correction.json', lalKitabCorrection(lalKitab));
+    write('sample-lal-kitab-mind.json', lalKitabMind(lalKitab));
+    write(
+      'sample-lal-kitab-varshphal.json',
+      lalKitabVarshphal({
+        birth: lalKitab,
+        birthDateTime: profile.birthDateTime,
+        today: new Date(),
+      }),
+    );
     write('sample-kp-promises.json', kpPromises(kp, KP_HOUSE_GROUPS));
     // One timeline per matter, keyed by matter; the mock serves the one asked for.
     write(
