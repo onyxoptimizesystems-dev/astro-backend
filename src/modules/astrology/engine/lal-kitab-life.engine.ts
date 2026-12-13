@@ -28,6 +28,7 @@ import {
 } from '../knowledge/lal-kitab-life.data';
 import { LK_PAIR_HOUSE } from '../knowledge/lal-kitab-pair-house.data';
 import { friendship, LkPlacement } from './lal-kitab-geometry.engine';
+import { lkGroupReadings } from './lal-kitab-groups.engine';
 import { rajYoga } from './lal-kitab-raj-yoga.engine';
 import { lkYearPlacement, placementOf } from './lal-kitab-varshphal.engine';
 
@@ -78,6 +79,7 @@ function pairReading(a: LkPlanet, b: LkPlanet): LkPairReading | null {
 }
 
 export function combos(c: LkChart): LkCombo[] {
+  const placement = placementOf(c);
   return c.houses
     .filter((h) => h.planets.length >= 2)
     .map((h) => {
@@ -94,6 +96,11 @@ export function combos(c: LkChart): LkCombo[] {
       return {
         house: h.house,
         planets: ps.map((p) => p.code),
+        groups: lkGroupReadings(
+          ps.map((p) => p.code),
+          h.house,
+          placement,
+        ),
         pairs,
         note: ps.length >= 5 ? LK_PANCHAYAT_NOTE : ps.length >= 3 ? LK_GROUP_NOTE : null,
       };

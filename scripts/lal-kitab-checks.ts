@@ -35,6 +35,13 @@ import {
 } from '../src/modules/astrology/engine/lal-kitab-life.engine';
 import { rajYoga } from '../src/modules/astrology/engine/lal-kitab-raj-yoga.engine';
 import { LK_PAIRS } from '../src/modules/astrology/knowledge/lal-kitab-life.data';
+import {
+  LK_ALL_TOGETHER,
+  LK_PANCHAYAT_LINES,
+  LK_QUADS,
+  LK_TRIPLES,
+} from '../src/modules/astrology/knowledge/lal-kitab-group.data';
+import { lkGroupReadings } from '../src/modules/astrology/engine/lal-kitab-groups.engine';
 import { LK_PAIR_HOUSE } from '../src/modules/astrology/knowledge/lal-kitab-pair-house.data';
 import { LK_RAJ_YOGAS } from '../src/modules/astrology/knowledge/lal-kitab-raj-yoga.data';
 import {
@@ -675,6 +682,85 @@ check(
   check(
     'Life: three in one house → 3 pairs and the group note',
     three.combos[0].pairs.length === 3 && !!three.combos[0].note,
+  );
+
+  // Three or more planets in one house (AS p325–336)
+  const groups = [...LK_TRIPLES, ...LK_QUADS];
+  const gkeys = new Set(groups.map((x) => [...x.planets].sort().join('-')));
+  check(
+    'Groups: 59 threes numbered 1–59 and 14 fours, all different',
+    LK_TRIPLES.length === 59 &&
+      LK_TRIPLES.every((x, i) => x.no === i + 1 && new Set(x.planets).size === 3) &&
+      LK_QUADS.length === 14 &&
+      LK_QUADS.every((x) => new Set(x.planets).size === 4) &&
+      gkeys.size === 73,
+  );
+  const gTexts = [
+    ...groups.flatMap((x) => x.lines.map((y) => y.text)),
+    ...Object.values(LK_PANCHAYAT_LINES),
+    LK_ALL_TOGETHER.raj,
+    ...Object.values(LK_ALL_TOGETHER.houses),
+  ];
+  const gBad = gTexts.filter(
+    (x) =>
+      !x.en ||
+      !/[ऀ-ॿ]/.test(x.hi) ||
+      /\b(death|dies?|suicide|childless|widow|lifespan|alcohol|deer)\b/i.test(x.en) ||
+      /मौत|मृत्यु|मरे|आत्महत्या|ख़ुदकुशी|खुदकुशी|लावल्द|विधवा|अल्पायु|शराब|मृगछाला/.test(x.hi),
+  );
+  check('Groups: both languages, no harsh wording', !gBad.length, gBad.map((x) => x.en).join('|'));
+  const base = { Su: 1, Mo: 1, Ve: 1, Ma: 1, Me: 1, Ju: 1, Sa: 1, Ra: 2, Ke: 8 };
+  const at = (over: Partial<typeof base>, house: number) => {
+    const p = { ...base, ...over };
+    const inHouse = GRAHA_ORDER.filter((g) => p[g] === house);
+    return lkGroupReadings(inHouse, house, p);
+  };
+  const ju5 = at({ Ju: 5, Su: 5, Ra: 5, Ke: 11 }, 5);
+  const ju6 = at({ Ju: 6, Su: 6, Ra: 6, Ke: 12 }, 6);
+  check(
+    'Groups: Jupiter+Sun+Rahu is good in 5, troubled elsewhere',
+    ju5.length === 1 && ju5[0].state === 'good' && ju6[0].state === 'troubled',
+  );
+  check(
+    'Groups: Jupiter+Moon+Mercury in 4 shows only lines for house 4',
+    at({ Ju: 4, Mo: 4, Me: 4 }, 4)[0].lines.length === 2,
+  );
+  check(
+    'Groups: four planets read the four-planet entry, not the threes',
+    at({ Ju: 5, Su: 5, Mo: 5, Ma: 5 }, 5)
+      .map((x) => x.planets.length)
+      .join() === '4',
+  );
+  check(
+    'Groups: a four with no line for the house falls back to the threes',
+    at({ Ju: 5, Su: 5, Ve: 5, Me: 5 }, 5).every((x) => x.planets.length === 3),
+  );
+  check(
+    'Groups: Jupiter+Sun+Venus+Mercury in 3 needs house 11 empty',
+    at({ Ju: 3, Su: 3, Ve: 3, Me: 3 }, 3)[0].planets.length === 4 &&
+      at({ Ju: 3, Su: 3, Ve: 3, Me: 3, Ma: 11 }, 3)[0].planets.length === 3,
+  );
+  const named = { Sa: 4, Ju: 4, Su: 4, Ve: 4, Me: 4 };
+  check(
+    'Groups: the named panchayat in 1–6 is excellent',
+    at(named, 4)[0].lines.includes(LK_PANCHAYAT_LINES.namedFirst),
+  );
+  check(
+    'Groups: a panchayat without a papi planet gives little',
+    at({ Sa: 9 }, 1)[0].lines[0] === LK_PANCHAYAT_LINES.noPapi,
+  );
+  const eight = { Su: 8, Mo: 8, Ve: 8, Ma: 8, Me: 8, Ju: 8, Sa: 8, Ra: 2, Ke: 8 };
+  check(
+    'Groups: eight planets in 8 with Rahu in 2 → raj yoga',
+    at(eight, 8)[0].lines.includes(LK_ALL_TOGETHER.raj),
+  );
+  check(
+    'Groups: none for two planets',
+    l.combos.every((x) => !x.groups.length),
+  );
+  check(
+    'Groups: Sun+Moon+Venus read in the chart',
+    three.combos[0].groups[0]?.source === 'AS p328',
   );
 
   // P5b: pair lines by house and the raj yoga table
