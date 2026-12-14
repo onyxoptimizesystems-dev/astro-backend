@@ -26,6 +26,7 @@ import {
   SAPTAVARGA_POINTS,
   SHADBALA_GRAHAS,
   SHADBALA_NOTES,
+  SHADBALA_NOTES_HI,
   ShadbalaGraha,
   SIGN_LORDS,
   SPECIAL_ASPECTS,
@@ -293,5 +294,6 @@ export function shadbala(input: ShadbalaInput): Shadbala {
   return {
     rows: rows.map((r) => ({ ...r, rank: order.indexOf(r.graha) + 1 })),
     notes: SHADBALA_NOTES,
+    notesHi: SHADBALA_NOTES_HI,
   };
 }

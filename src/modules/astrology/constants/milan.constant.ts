@@ -14,21 +14,79 @@ export type KootaKey =
 export interface KootaInfo {
   key: KootaKey;
   name: string;
+  nameHi: string;
   max: number;
   /** What the koota is about, shown under its score. */
   meaning: string;
+  meaningHi: string;
 }
 
 /** In the classical order, 1 to 8 points. */
 export const KOOTAS: KootaInfo[] = [
-  { key: 'varna', name: 'Varna', max: 1, meaning: 'Temperament and work ethic' },
-  { key: 'vashya', name: 'Vashya', max: 2, meaning: 'Mutual attraction and influence' },
-  { key: 'tara', name: 'Tara', max: 3, meaning: 'Health and well-being of the couple' },
-  { key: 'yoni', name: 'Yoni', max: 4, meaning: 'Physical and intimate compatibility' },
-  { key: 'grahaMaitri', name: 'Graha Maitri', max: 5, meaning: 'Mental wavelength and friendship' },
-  { key: 'gana', name: 'Gana', max: 6, meaning: 'Nature: divine, human or fierce' },
-  { key: 'bhakoot', name: 'Bhakoot', max: 7, meaning: 'Family welfare, prosperity and growth' },
-  { key: 'nadi', name: 'Nadi', max: 8, meaning: 'Health of progeny and constitution' },
+  {
+    key: 'varna',
+    name: 'Varna',
+    nameHi: 'वर्ण',
+    max: 1,
+    meaning: 'Temperament and work ethic',
+    meaningHi: 'स्वभाव और कार्य-शैली',
+  },
+  {
+    key: 'vashya',
+    name: 'Vashya',
+    nameHi: 'वश्य',
+    max: 2,
+    meaning: 'Mutual attraction and influence',
+    meaningHi: 'आपसी आकर्षण और प्रभाव',
+  },
+  {
+    key: 'tara',
+    name: 'Tara',
+    nameHi: 'तारा',
+    max: 3,
+    meaning: 'Health and well-being of the couple',
+    meaningHi: 'दोनों का स्वास्थ्य और कुशल',
+  },
+  {
+    key: 'yoni',
+    name: 'Yoni',
+    nameHi: 'योनि',
+    max: 4,
+    meaning: 'Physical and intimate compatibility',
+    meaningHi: 'शारीरिक और अन्तरंग अनुकूलता',
+  },
+  {
+    key: 'grahaMaitri',
+    name: 'Graha Maitri',
+    nameHi: 'ग्रह मैत्री',
+    max: 5,
+    meaning: 'Mental wavelength and friendship',
+    meaningHi: 'मानसिक तालमेल और मित्रता',
+  },
+  {
+    key: 'gana',
+    name: 'Gana',
+    nameHi: 'गण',
+    max: 6,
+    meaning: 'Nature: divine, human or fierce',
+    meaningHi: 'प्रकृति: देव, मनुष्य या राक्षस',
+  },
+  {
+    key: 'bhakoot',
+    name: 'Bhakoot',
+    nameHi: 'भकूट',
+    max: 7,
+    meaning: 'Family welfare, prosperity and growth',
+    meaningHi: 'परिवार का सुख, समृद्धि और उन्नति',
+  },
+  {
+    key: 'nadi',
+    name: 'Nadi',
+    nameHi: 'नाड़ी',
+    max: 8,
+    meaning: 'Health of progeny and constitution',
+    meaningHi: 'संतान का स्वास्थ्य और शारीरिक प्रकृति',
+  },
 ];
 
 export const MILAN_MAX = 36;
@@ -133,7 +191,9 @@ export interface MilanBand {
   from: number;
   band: 'excellent' | 'good' | 'average' | 'low';
   label: string;
+  labelHi: string;
   text: string;
+  textHi: string;
 }
 
 /** Verdict by total gunas, highest band first. */
@@ -142,29 +202,42 @@ export const MILAN_BANDS: MilanBand[] = [
     from: 33,
     band: 'excellent',
     label: 'Excellent match',
+    labelHi: 'उत्तम मिलान',
     text: 'The charts agree on almost every count. This is considered a very good match.',
+    textHi: 'दोनों कुंडलियाँ लगभग हर बिंदु पर मेल खाती हैं। इसे बहुत अच्छा मिलान माना जाता है।',
   },
   {
     from: 25,
     band: 'good',
     label: 'Good match',
+    labelHi: 'अच्छा मिलान',
     text: 'The charts agree well. Traditionally this is a good basis for marriage.',
+    textHi: 'कुंडलियाँ अच्छी तरह मेल खाती हैं। परम्परा में इसे विवाह का अच्छा आधार माना जाता है।',
   },
   {
     from: 18,
     band: 'average',
     label: 'Acceptable match',
+    labelHi: 'स्वीकार्य मिलान',
     text: '18 or more gunas is the traditional minimum. Check the doshas below before deciding.',
+    textHi: '18 या अधिक गुण परम्परागत न्यूनतम हैं। निर्णय से पहले नीचे दिए दोष देखें।',
   },
   {
     from: 0,
     band: 'low',
     label: 'Below the usual minimum',
+    labelHi: 'सामान्य न्यूनतम से कम',
     text: 'Fewer than 18 gunas match. Traditionally this match is not advised without a fuller chart reading.',
+    textHi: '18 से कम गुण मिलते हैं। परम्परा में पूरी कुंडली देखे बिना यह मिलान उचित नहीं माना जाता।',
   },
 ];
 
 export const MILAN_NOTES = [
   'Guna Milan compares the two Moon positions only. A full match also reads the 7th house, Venus, the dashas and the Navamsa of both charts.',
   'Dosha cancellations follow the commonly used almanac rules; astrologers differ on them, so treat a cancelled dosha as reduced, not removed.',
+];
+
+export const MILAN_NOTES_HI = [
+  'गुण मिलान केवल दोनों की चन्द्र स्थिति की तुलना करता है। पूरे मिलान में दोनों कुंडलियों का सप्तम भाव, शुक्र, दशाएँ और नवांश भी देखे जाते हैं।',
+  'दोष-परिहार प्रचलित पंचांग नियमों के अनुसार हैं; ज्योतिषियों में इन पर मतभेद है, इसलिए परिहार हुए दोष को मिटा हुआ नहीं, कम हुआ मानें।',
 ];

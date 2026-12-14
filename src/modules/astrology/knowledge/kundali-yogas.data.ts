@@ -15,6 +15,7 @@ import {
   PHALADEEPIKA_BOOK,
   SOURCE_TO_CONFIRM,
   SOURCE_TO_CONFIRM_HI,
+  TRADITION_SOURCE,
   TRIKONAS,
 } from '../constants';
 import type { KundaliSource, YogaDefinition } from '../interfaces/yoga.interface';
@@ -291,6 +292,26 @@ export const KUNDALI_YOGAS: YogaDefinition[] = [
     whyHi: 'सूर्य से द्वितीय में {sunSecondNamesHi} और द्वादश में {sunTwelfthNamesHi}।',
     grahas: ['Su'],
     source: bphs('Ch. 38, Solar Yogas'),
+  },
+  {
+    code: 'YOGA-BUDHADITYA',
+    category: 'solar',
+    effect: 'shubh',
+    name: 'Budhaditya yoga',
+    nameHi: 'बुधादित्य योग',
+    result:
+      'The Sun and Mercury together support clear thinking, good speech and recognition for skill and learning.',
+    resultHi: 'सूर्य और बुध की युति स्पष्ट सोच, अच्छी वाणी और कौशल व विद्या से पहचान का संकेत है।',
+    condition: { '==': [v('g.Su.sign'), v('g.Me.sign')] } as RulesLogic,
+    why: 'The Sun and Mercury together in {sunSignName}, house {sunHouse}.',
+    whyHi: 'सूर्य और बुध {sunSignNameHi} राशि, भाव {sunHouse} में एक साथ।',
+    // A combust Mercury marks the yoga weak (yoga.engine isStrong).
+    grahas: ['Su', 'Me'],
+    source: {
+      book: TRADITION_SOURCE,
+      note: 'Sun with Mercury in one sign; counted weak when Mercury is combust',
+      noteHi: 'एक ही राशि में सूर्य और बुध; बुध अस्त हो तो योग निर्बल माना जाता है',
+    },
   },
 
   // ── Raja and Dhana yogas ──

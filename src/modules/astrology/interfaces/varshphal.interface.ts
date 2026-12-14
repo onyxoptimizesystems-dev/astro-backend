@@ -5,10 +5,12 @@ import { ChartView, PlanetPosition } from './kundali.interface';
 export interface VarshphalOfficer {
   /** "Muntha lord", "Birth lagna lord" … */
   role: string;
+  roleHi: string;
   graha: GrahaCode;
   grahaName: string;
   /** Why this graha holds the office, e.g. "Lord of Kumbha". */
   basis: string;
+  basisHi: string;
 }
 
 export interface Muntha {
@@ -40,4 +42,5 @@ export interface Varshphal {
   chart: ChartView;
   officers: VarshphalOfficer[];
   notes: string[];
+  notesHi: string[];
 }

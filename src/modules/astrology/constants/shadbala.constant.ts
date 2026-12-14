@@ -151,3 +151,8 @@ export const SHADBALA_NOTES = [
   'Values in rupas (60 virupas = 1 rupa); a graha at or above its required rupas is strong.',
   'Approximations: cheshta bala for Mars–Saturn uses the motion class from daily speed; Abda and Masa lords count 360- and 30-day periods from the Kali epoch; Yuddha bala (planetary war) is not applied; the Moon and Mercury are always treated as benefics.',
 ];
+
+export const SHADBALA_NOTES_HI = [
+  'मान रूपों में हैं (60 विरूप = 1 रूप); जिस ग्रह का बल आवश्यक रूपों के बराबर या अधिक हो, वह बली है।',
+  'सरलीकरण: मंगल से शनि तक का चेष्टा बल दैनिक गति के वर्ग से लिया गया है; अब्द और मास के स्वामी कलि संवत् से 360 और 30 दिन की अवधि से गिने गए हैं; युद्ध बल नहीं जोड़ा गया; चन्द्र और बुध सदा शुभ माने गए हैं।',
+];

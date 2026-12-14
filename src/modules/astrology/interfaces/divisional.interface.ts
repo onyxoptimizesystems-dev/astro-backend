@@ -93,4 +93,5 @@ export interface ShadbalaRow {
 export interface Shadbala {
   rows: ShadbalaRow[];
   notes: string[];
+  notesHi: string[];
 }

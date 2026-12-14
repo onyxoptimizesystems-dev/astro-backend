@@ -52,6 +52,9 @@ const chartVars = (f: KundaliFacts): Vars => ({
   sunTwelfthNames: f.sun.twelfthNames,
   sunTwelfthNamesHi: f.sun.twelfthNamesHi,
   moonFromJupiter: f.g.Mo.houseFromJupiter,
+  sunSignName: f.g.Su.signName,
+  sunSignNameHi: f.g.Su.signNameHi,
+  sunHouse: f.g.Su.house,
 });
 
 interface Match {

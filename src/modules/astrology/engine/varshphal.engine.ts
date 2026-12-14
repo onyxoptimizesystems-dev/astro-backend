@@ -8,9 +8,11 @@ import {
   GrahaCode,
   SIGN_LORDS,
   SIGNS,
+  SIGNS_HI,
   TRI_RASHI_LORDS,
   VARSHPHAL,
   VARSHPHAL_NOTES,
+  VARSHPHAL_NOTES_HI,
 } from '../constants';
 import { Varshphal, VarshphalOfficer } from '../interfaces/varshphal.interface';
 import { chart, houseFrom, position, signOf, withCombustion } from './chart.utils';
@@ -63,12 +65,22 @@ export function varshphal(input: VarshphalInput, year: number): Varshphal {
   const dayReturn = norm360(sunLon - ascLon) > 180;
 
   const munthaSign = ((natalLagna - 1 + age) % 12) + 1;
-  const office = (role: string, graha: GrahaCode, basis: string): VarshphalOfficer => ({
+  const office = (
+    [role, roleHi]: [string, string],
+    graha: GrahaCode,
+    [basis, basisHi]: [string, string],
+  ): VarshphalOfficer => ({
     role,
+    roleHi,
     graha,
     grahaName: GRAHAS[graha].name,
     basis,
+    basisHi,
   });
+  const lordOfSign = (s: number): [string, string] => [
+    `Lord of ${SIGNS[s - 1]}`,
+    `${SIGNS_HI[s - 1]} का स्वामी`,
+  ];
   const dinRatriSign = dayReturn ? sign('Su') : sign('Mo');
 
   const planets = withCombustion([
@@ -100,20 +112,27 @@ export function varshphal(input: VarshphalInput, year: number): Varshphal {
         .map((p) => ({ code: p.code, sign: p.signNumber, retrograde: p.retrograde })),
     ),
     officers: [
-      office('Muntha lord', lordOf(munthaSign), `Lord of ${SIGNS[munthaSign - 1]}`),
-      office('Birth lagna lord', lordOf(natalLagna), `Lord of ${SIGNS[natalLagna - 1]}`),
-      office('Year lagna lord', lordOf(ascSign), `Lord of ${SIGNS[ascSign - 1]}`),
+      office(['Muntha lord', 'मुंथा स्वामी'], lordOf(munthaSign), lordOfSign(munthaSign)),
+      office(['Birth lagna lord', 'जन्म लग्नेश'], lordOf(natalLagna), lordOfSign(natalLagna)),
+      office(['Year lagna lord', 'वर्ष लग्नेश'], lordOf(ascSign), lordOfSign(ascSign)),
       office(
-        'Tri-rashi lord',
+        ['Tri-rashi lord', 'त्रिराशि स्वामी'],
         TRI_RASHI_LORDS[dayReturn ? 'day' : 'night'][ascSign - 1],
-        `${SIGNS[ascSign - 1]} lagna, ${dayReturn ? 'day' : 'night'} return`,
+        [
+          `${SIGNS[ascSign - 1]} lagna, ${dayReturn ? 'day' : 'night'} return`,
+          `${SIGNS_HI[ascSign - 1]} लग्न, ${dayReturn ? 'दिन' : 'रात्रि'} का वर्ष प्रवेश`,
+        ],
       ),
       office(
-        dayReturn ? 'Din lord' : 'Ratri lord',
+        dayReturn ? ['Din lord', 'दिन स्वामी'] : ['Ratri lord', 'रात्रि स्वामी'],
         lordOf(dinRatriSign),
-        `Lord of the ${dayReturn ? 'Sun' : 'Moon'}'s sign, ${SIGNS[dinRatriSign - 1]}`,
+        [
+          `Lord of the ${dayReturn ? 'Sun' : 'Moon'}'s sign, ${SIGNS[dinRatriSign - 1]}`,
+          `${dayReturn ? 'सूर्य' : 'चन्द्र'} की राशि ${SIGNS_HI[dinRatriSign - 1]} का स्वामी`,
+        ],
       ),
     ],
     notes: VARSHPHAL_NOTES,
+    notesHi: VARSHPHAL_NOTES_HI,
   };
 }

@@ -9,7 +9,7 @@ import { mkdirSync, writeFileSync } from 'fs';
 import { join, resolve } from 'path';
 import { In, Not } from 'typeorm';
 import dataSource from '../src/database/data-source';
-import { PLACE_SEARCH } from '../src/modules/astrology/constants';
+import { JYOTISH_NAMES_HI, PLACE_SEARCH } from '../src/modules/astrology/constants';
 import { dailyPanchang } from '../src/modules/astrology/engine/daily-panchang.engine';
 import { kpChart } from '../src/modules/astrology/engine/kp.engine';
 import { lalKitabPredictions } from '../src/modules/astrology/engine/lal-kitab-predictions.engine';
@@ -118,6 +118,8 @@ async function run(): Promise<void> {
     };
 
     mkdirSync(out, { recursive: true });
+    // Hindi names of signs, grahas, nakshatras, tithis … (real data, not a mock).
+    write('names-hi.json', JYOTISH_NAMES_HI);
     write(
       'places.json',
       top.map((p) => places.toView(p)),

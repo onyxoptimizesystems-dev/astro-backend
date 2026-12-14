@@ -10,6 +10,8 @@ import {
   GRAHA_ORDER,
   JYOTISH_SETTINGS,
   NAKSHATRA_SPAN,
+  SOURCE_BOOKS_HI,
+  SOURCE_CHAPTERS_HI,
   YOGINI_TOTAL_YEARS,
   YOGINIS,
 } from '../src/modules/astrology/constants';
@@ -19,6 +21,7 @@ import { kundaliFacts } from '../src/modules/astrology/engine/kundali-facts.buil
 import { buildKundali } from '../src/modules/astrology/engine/kundali.builder';
 import { localToUtc, zoneDate } from '../src/modules/astrology/engine/time.utils';
 import { findYogas } from '../src/modules/astrology/engine/yoga.engine';
+import { DOSHA_TEXTS } from '../src/modules/astrology/knowledge/kundali-doshas.data';
 import { KUNDALI_YOGAS } from '../src/modules/astrology/knowledge/kundali-yogas.data';
 import { HOUSE_THEMES } from '../src/modules/astrology/knowledge/dasha-meanings.data';
 import {
@@ -169,6 +172,32 @@ const codes = (f: ReturnType<typeof chartOf>) => findYogas(KUNDALI_YOGAS, f).map
   check(
     'Every dosha has Hindi text and a source',
     present.every((d) => !!d.nameHi && !!d.noteHi && !!d.source.book),
+  );
+}
+
+// 8b. Budhaditya: Sun and Mercury in one sign; weak when Mercury is combust.
+{
+  const base = { Mo: 2, Ma: 9, Ju: 11, Ve: 7, Sa: 12, Ra: 6 };
+  const yoga = (me: number | [number, number]) =>
+    findYogas(KUNDALI_YOGAS, chartOf(1, { ...base, Su: [5, 2], Me: me })).find(
+      (y) => y.code === 'YOGA-BUDHADITYA',
+    );
+  const clear = yoga([5, 28]);
+  check('Budhaditya: Sun and Mercury in Simha', !!clear?.strong, clear?.why);
+  check('Budhaditya is weak with a combust Mercury', yoga([5, 6])?.strong === false);
+  check('No Budhaditya with Mercury in the next sign', !yoga([6, 2]));
+}
+
+// 8c. Every yoga and dosha source has Hindi for its book and chapter.
+{
+  const sources = [...KUNDALI_YOGAS, ...Object.values(DOSHA_TEXTS)].map((x) => x.source);
+  const missing = sources.filter(
+    (x) => !SOURCE_BOOKS_HI[x.book] || (x.chapter && !SOURCE_CHAPTERS_HI[x.chapter]),
+  );
+  check(
+    'Source lines have Hindi',
+    !missing.length,
+    missing.map((x) => `${x.book} ${x.chapter}`).join('; '),
   );
 }
 

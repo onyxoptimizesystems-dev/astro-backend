@@ -23,3 +23,9 @@ export const VARSHPHAL_NOTES = [
   'Muntha moves one sign a year from the birth lagna.',
   'The five office-bearers are listed; picking the year lord (Varshesh) from them, Mudda dasha and Sahams are not computed yet.',
 ];
+
+export const VARSHPHAL_NOTES_HI = [
+  'वर्ष निरयन सौर प्रत्यावर्तन से शुरू होता है: जब सूर्य अपने जन्म के भोगांश (लाहिड़ी) पर लौटता है।',
+  'मुंथा जन्म लग्न से हर वर्ष एक राशि आगे बढ़ती है।',
+  'पाँचों पदाधिकारी दिए गए हैं; उनमें से वर्ष का स्वामी (वर्षेश) चुनना, मुद्दा दशा और सहम अभी नहीं जोड़े गए हैं।',
+];
