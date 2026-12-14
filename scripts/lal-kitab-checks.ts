@@ -69,6 +69,7 @@ import {
   ageRuler,
   deceitColumns,
   lalKitabVarshphal,
+  lkMahadasha,
   lkCurrentAge,
 } from '../src/modules/astrology/engine/lal-kitab-varshphal.engine';
 import {
@@ -679,6 +680,19 @@ check(
   check(
     'Varshphal: Moon in 2 → no mahadasha (immune)',
     m2.mahadasha.immune && !m2.mahadasha.watch.length,
+  );
+  const p41 = { Ma: 4, Ve: 6, Mo: 11, Su: 5, Me: 4, Ju: 6, Sa: 2, Ra: 1, Ke: 7 };
+  const mahadashaOf = (p: Record<GrahaCode, number>, age = 5) => lkMahadasha(chart(p), p, age);
+  const mars = mahadashaOf({ ...p41, Me: 5 });
+  check(
+    'Varshphal: Mars 4 with Venus 6 → Mars mahadasha, weak ages 4, 5, 6, 9 (p40)',
+    mars.watch.map((w) => `${w.planet} ${w.from}-${w.to}: ${w.ages.join()}`).join() ===
+      'Ma 4-10: 4,5,6,9' && mars.watch[0].text.en.includes('one of them'),
+    JSON.stringify(mars),
+  );
+  check(
+    'Varshphal: no debilitated equal planet → no mahadasha (p40)',
+    !mahadashaOf({ ...p41, Me: 5, Ve: 5 }).watch.length,
   );
 }
 

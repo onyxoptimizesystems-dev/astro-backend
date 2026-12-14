@@ -183,18 +183,50 @@ export const LK_MAHADASHA_YEARS: Record<GrahaCode, number> = {
   Ke: 7,
 };
 
-/** Which varshphal years show a planet's mahadasha (AS p39–40). */
-export const LK_MAHADASHA_SHOWS: Record<GrahaCode, { en: string; hi: string }> = {
-  Ju: { en: 'shows in the 10th year of its period', hi: 'अपनी दशा के 10वें साल में दिखती है' },
-  Su: { en: 'shows in the odd years of its period', hi: 'अपनी दशा के विषम सालों में दिखती है' },
-  Mo: { en: 'shows in the even years of its period', hi: 'अपनी दशा के सम सालों में दिखती है' },
-  Ve: { en: 'shows in the 11th year of its period', hi: 'अपनी दशा के 11वें साल में दिखती है' },
-  Ma: { en: 'shows in the 4th year of its period', hi: 'अपनी दशा के चौथे साल में दिखती है' },
-  Me: { en: 'shows in the 5th year of its period', hi: 'अपनी दशा के 5वें साल में दिखती है' },
-  Sa: { en: 'shows in the 6th year of its period', hi: 'अपनी दशा के 6ठे साल में दिखती है' },
-  Ra: { en: 'shows in the 7th year of its period', hi: 'अपनी दशा के 7वें साल में दिखती है' },
-  Ke: { en: 'shows in the 3rd year of its period', hi: 'अपनी दशा के तीसरे साल में दिखती है' },
-};
+/**
+ * When a planet's mahadasha can run (AS p40–41): it sits debilitated in `house` and a planet equal
+ * to it is debilitated too. It starts in the year the planet reaches house 1 of the year chart;
+ * `weak` counts years from that start. The printed ages (column D) follow from this and were used to
+ * correct column E, whose Rahu 12, Ketu 3 and Ketu 6 rows are printed one line too low.
+ */
+export const LK_MAHADASHA_RULES: {
+  planet: GrahaCode;
+  house: number;
+  equals: Partial<Record<GrahaCode, number[]>>;
+  weak: number[];
+}[] = [
+  { planet: 'Ju', house: 10, equals: { Ra: [9, 12], Sa: [1], Ke: [3, 6] }, weak: [11, 12, 13] },
+  { planet: 'Su', house: 7, equals: { Me: [12] }, weak: [6] },
+  { planet: 'Mo', house: 8, equals: { Ve: [6], Sa: [1], Ma: [4], Ju: [10] }, weak: [10] },
+  {
+    planet: 'Ve',
+    house: 6,
+    equals: { Ma: [4], Ju: [10] },
+    weak: [1, 3, 4, 5, 9, 10, 12, 17, 19],
+  },
+  { planet: 'Ma', house: 4, equals: { Ve: [6], Sa: [1], Ra: [9, 12] }, weak: [1, 2, 3, 6] },
+  {
+    planet: 'Me',
+    house: 12,
+    equals: { Sa: [1], Ke: [3, 6], Ma: [4], Ju: [10] },
+    weak: [1, 3, 4, 6, 11, 13, 17],
+  },
+  { planet: 'Sa', house: 1, equals: { Ke: [3, 6], Ju: [10] }, weak: [1, 2, 11, 13] },
+  {
+    planet: 'Ra',
+    house: 9,
+    equals: { Ju: [10], Mo: [8] },
+    weak: [1, 3, 4, 5, 9, 10, 11, 12, 13, 15, 17],
+  },
+  {
+    planet: 'Ra',
+    house: 12,
+    equals: { Ju: [10], Mo: [8] },
+    weak: [1, 3, 5, 6, 9, 11, 12, 13, 15, 17, 18],
+  },
+  { planet: 'Ke', house: 3, equals: { Ju: [10], Sa: [1], Me: [12], Su: [7] }, weak: [1, 2, 4] },
+  { planet: 'Ke', house: 6, equals: { Ju: [10], Sa: [1], Me: [12], Su: [7] }, weak: [1, 4, 5] },
+];
 
 /**
  * Deceit order (AS p42): from the Sun's column the planets follow in this order. `h8`, `h9`, `h12`

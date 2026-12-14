@@ -18,7 +18,7 @@ import {
   LK_DECEIT_EMPTY,
   LK_DECEIT_ORDER,
   LK_HOUSE_MONTH,
-  LK_MAHADASHA_SHOWS,
+  LK_MAHADASHA_RULES,
   LK_MAHADASHA_YEARS,
   LK_TRAVEL,
   LK_TRAVEL_BAD,
@@ -193,11 +193,21 @@ function deceit(birth: LkPlacement, year: LkChart, yearP: LkPlacement, age: numb
   return { planets: back10.length ? [...new Set([...planets, ...back10])] : planets, notes };
 }
 
-/** Conservative mahadasha watch (AS p38–41): immunity checks, then troubled fixed planets. */
-function mahadasha(birth: LkChart, p: LkPlacement) {
+/** Year of life (1–12) in which a birth house first comes to house 1 of the year chart. */
+const throneYear = (house: number) => {
+  let year = 1;
+  while (lkYearRow(year)[house - 1] !== 1) year++;
+  return year;
+};
+
+/**
+ * Lal Kitab mahadasha (AS p38–41): immunity checks, then the p40 table. Only one planet can run it
+ * in a 35-year cycle (p38), so the first to reach house 1 is kept. `age` is the year being read.
+ */
+export function lkMahadasha(birth: LkChart, p: LkPlacement, age: number) {
   const reasons: LkNote[] = [];
   const why = (code: string, enText: string, hiText: string) =>
-    reasons.push(note(code, enText, hiText, 'AS p38'));
+    reasons.push(note(code, enText, hiText, 'AS p39, p41'));
   if (p.Mo === 2) why('mo2', 'Moon is in house 2.', 'चंद्र खाना 2 में है।');
   if (p.Ra === 3) why('ra3', 'Rahu is in house 3.', 'राहु खाना 3 में है।');
   if (p.Me === 6 || p.Ra === 6)
@@ -212,18 +222,37 @@ function mahadasha(birth: LkChart, p: LkPlacement) {
 
   const immune = reasons.length > 0;
   const fortune = birth.fortune.birth.planet;
-  const watch = immune
-    ? []
-    : birth.planets
-        .filter((x) => x.tone === 'bad' && x.grahphal && !x.uchch && x.code !== fortune)
-        .map((x) => ({
-          planet: x.code,
-          years: LK_MAHADASHA_YEARS[x.code],
-          text: {
-            en: `${en(x.code)} (house ${x.house}) could run a ${LK_MAHADASHA_YEARS[x.code]}-year period; it ${LK_MAHADASHA_SHOWS[x.code].en}. A possibility only — keep its remedy.`,
-            hi: `${hi(x.code)} (खाना ${x.house}) की ${LK_MAHADASHA_YEARS[x.code]} साल की दशा हो सकती है; यह ${LK_MAHADASHA_SHOWS[x.code].hi}। केवल संभावना — इसका उपाय रखें।`,
-          },
-        }));
+  const runs = LK_MAHADASHA_RULES.filter(({ planet, house, equals }) => {
+    const x = birth.planets.find((b) => b.code === planet)!;
+    return (
+      !immune &&
+      p[planet] === house &&
+      x.grahphal &&
+      x.tone !== 'good' &&
+      planet !== fortune &&
+      GRAHA_ORDER.some((g) => equals[g]?.includes(p[g]))
+    );
+  })
+    .map((r) => ({ ...r, from: throneYear(r.house) }))
+    .sort((a, b) => a.from - b.from)
+    .slice(0, 1);
+  const watch = runs.map(({ planet, house, from, weak }) => {
+    const years = LK_MAHADASHA_YEARS[planet];
+    const to = from + years - 1;
+    const ages = weak.map((n) => from + n - 1);
+    const now = ages.includes(age);
+    return {
+      planet,
+      years,
+      from,
+      to,
+      ages,
+      text: {
+        en: `${en(planet)} (house ${house}) can run its ${years}-year period from year ${from} to year ${to} of life. Years to take more care: ${ages.join(', ')}.${now ? ' The year shown here is one of them.' : ''} A possibility only; keep its remedy.`,
+        hi: `${hi(planet)} (खाना ${house}) की ${years} साल की दशा उम्र के ${from}वें से ${to}वें साल तक चल सकती है। ज़्यादा ध्यान के साल: ${ages.join(', ')}।${now ? ' यहाँ दिखाया गया साल इनमें से एक है।' : ''} केवल संभावना; इसका उपाय रखें।`,
+      },
+    };
+  });
   return { immune, reasons, watch };
 }
 
@@ -308,8 +337,8 @@ export function lalKitabVarshphal({
     notes.push(
       note(
         'row-check',
-        'This year’s row in the book has a likely print error; it was corrected by the table’s 12-year pattern and is awaiting review.',
-        'किताब में इस साल की पंक्ति में छपाई की गलती लगती है; 12 साल के क्रम से ठीक की गई है, जाँच बाकी है।',
+        'This year’s row in the book has a likely print error; it was corrected by the table’s 12-year pattern.',
+        'किताब में इस साल की पंक्ति में छपाई की गलती लगती है; 12 साल के क्रम से ठीक की गई है।',
         'AS p72',
       ),
     );
@@ -328,7 +357,7 @@ export function lalKitabVarshphal({
     fortune: year.fortune.birth,
     moonChart: year.moonChart,
     deceit: deceit(birthP, year, yearP, a),
-    mahadasha: mahadasha(birth, birthP),
+    mahadasha: lkMahadasha(birth, birthP, a),
     travel: travel(yearP),
     tithi: TITHI,
     remedies: { active: rem.active, quick: rem.quick, notes: rem.notes },

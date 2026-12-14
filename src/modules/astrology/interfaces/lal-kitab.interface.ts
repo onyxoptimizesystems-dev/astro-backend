@@ -270,7 +270,15 @@ export interface LkVarshphal {
   mahadasha: {
     immune: boolean;
     reasons: LkNote[];
-    watch: { planet: GrahaCode; years: number; text: LkText }[];
+    watch: {
+      planet: GrahaCode;
+      years: number;
+      /** Years of life the period covers, and the weaker ones inside it. */
+      from: number;
+      to: number;
+      ages: number[];
+      text: LkText;
+    }[];
   };
   travel: {
     ketuHouse: number;
