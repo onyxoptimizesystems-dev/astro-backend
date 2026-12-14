@@ -3,8 +3,9 @@
  * Paraphrased in our own words; death, lifespan, childlessness and a child's sex are left out and
  * harsh lines softened to a caution. Numbers (`no`) are the book's own.
  *
- * Left out: four planets no. 8 (the print gives no clear meaning) and no. 15 (names five planets,
- * with both Rahu and Ketu, which cannot share a house).
+ * Four planets no. 8 says only "usual result"; read as "no special effect" (owner, 13 Dec 2026).
+ * Left out: four planets no. 15 (names five planets, with both Rahu and Ketu, which cannot share a
+ * house).
  */
 import type { GrahaCode } from '../constants';
 import type { LkBiText } from './lal-kitab-life.data';
@@ -940,6 +941,17 @@ export const LK_QUADS: LkGroupInfo[] = [
     'good',
     '334',
     all('A good person, devoted to both parents.', 'भला आदमी, माँ-बाप दोनों का सेवक।'),
+  ),
+  entry(
+    8,
+    'Su Mo Ma Sa',
+    'mixed',
+    '334',
+    at(
+      [2, 6, 8, 12],
+      'No special effect from the four together: each planet gives its usual result for this house.',
+      'चारों के मिलने से कोई ख़ास असर नहीं: हर ग्रह इस खाने का अपना आम फल दे।',
+    ),
   ),
   entry(
     9,

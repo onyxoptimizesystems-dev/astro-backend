@@ -7,7 +7,8 @@ import type { GrahaCode } from '../constants';
 /**
  * 120-year varshphal table (AS p71–73). Row = year of life (1–120); value N in column K means
  * a planet in birth house K sits in house N of that year's chart.
- * Row 72: the book prints "… 3 1 11 9"; the 12-year cycle rule needs "… 3 11 1 9" (owner review).
+ * Row 72: the book prints "… 3 1 11 9"; the 12-year cycle rule needs "… 3 11 1 9"
+ * (as printed, two birth houses would visit 1 and 11 twice in years 61–72). Settled 14 Dec 2026.
  */
 const TABLE = `
 1 9 10 3 5 2 11 7 6 12 4 8
@@ -136,7 +137,7 @@ export const LK_VARSHPHAL_TABLE: number[][] = TABLE.trim()
   .split('\n')
   .map((r) => r.trim().split(/\s+/).map(Number));
 
-/** Rows the owner should check against the scan. */
+/** Rows where the print was corrected by the 12-year rule. */
 export const LK_VARSHPHAL_CORRECTED_ROWS = [72];
 
 /** 35-year cycle of planet rulers, repeated (AS p67). Years are positions 1–35 in the cycle. */

@@ -321,7 +321,22 @@ export const LK_MASNUI: {
 ];
 
 /**
- * Rin pitri (ancestral debt) triggers (AS p33–35): the planet's root houses hold one of the
+ * First kind of rin pitri (AS p34): a planet in house 9 while Mercury sits in one of its root
+ * houses. The table's "3–6" row is left out: it is Mercury's own pair and can never occur.
+ */
+export const LK_RIN_PITRI_MERCURY: Partial<Record<GrahaCode, number[]>> = {
+  Ju: [12],
+  Su: [5],
+  Mo: [4],
+  Ve: [2, 7],
+  Ma: [1, 8],
+  Sa: [10, 11],
+  Ra: [12],
+  Ke: [6],
+};
+
+/**
+ * Second kind of rin pitri (ancestral debt) triggers (AS p33–35): the planet's root houses hold one of the
  * listed planets. Birth chart only.
  */
 export const LK_RIN_PITRI: {

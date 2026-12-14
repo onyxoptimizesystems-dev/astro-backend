@@ -241,6 +241,21 @@ check(
       (r) => r.planet === 'Mo',
     ),
 );
+check(
+  'First kind of debt: Moon in 9 with Mercury in 4, not with Mercury in 5 (p34)',
+  chart({ Mo: 9, Me: 4, Su: 3, Ma: 3, Ju: 1, Ve: 3, Sa: 8, Ra: 1, Ke: 7 }).rinPitri.some(
+    (r) => r.planet === 'Mo' && r.house === 4 && r.by.join() === 'Me',
+  ) &&
+    !chart({ Mo: 9, Me: 5, Su: 3, Ma: 3, Ju: 1, Ve: 3, Sa: 8, Ra: 1, Ke: 7 }).rinPitri.some(
+      (r) => r.planet === 'Mo',
+    ),
+);
+check(
+  'Both kinds at once give one entry: Mars in 9, Mercury in 1 (p34)',
+  chart({ Ma: 9, Me: 1, Su: 1, Mo: 3, Ju: 3, Ve: 1, Sa: 8, Ra: 4, Ke: 10 }).rinPitri.filter(
+    (r) => r.planet === 'Ma',
+  ).length === 1,
+);
 check('Sun with Rahu → solar eclipse yoga', has(debt.eclipses, 'grahan-su-ra'));
 
 // --- Moon chart, fortune ----------------------------------------------------------------------
@@ -275,8 +290,22 @@ check(
   ),
 );
 check(
+  'Not sathi: Sun 1 and Saturn 7 are both exalted at home, not swapped (p12)',
+  !chart({ Su: 1, Sa: 7, Mo: 3, Ma: 3, Me: 2, Ju: 7, Ve: 2, Ra: 1, Ke: 7 }).sathi.some(
+    (pair) => pair.includes('Su') && pair.includes('Sa'),
+  ),
+);
+check(
+  'Sathi counts exalted and debilitated houses: Jupiter 7 with Saturn 4 (p12)',
+  chart({ Ju: 7, Sa: 4, Su: 1, Mo: 3, Ma: 3, Me: 1, Ve: 2, Ra: 12, Ke: 6 }).sathi.some(
+    (pair) => pair.includes('Ju') && pair.includes('Sa'),
+  ),
+);
+check(
   'Not sathi: Sun 10 with Saturn 3',
-  chart({ Su: 10, Sa: 3, Mo: 4, Ma: 3, Me: 7, Ju: 2, Ve: 7, Ra: 12, Ke: 6 }).sathi.length === 0,
+  !chart({ Su: 10, Sa: 3, Mo: 4, Ma: 3, Me: 7, Ju: 2, Ve: 7, Ra: 12, Ke: 6 }).sathi.some(
+    (pair) => pair.includes('Su') && pair.includes('Sa'),
+  ),
 );
 check(
   'Sathi: Jupiter in 10 and Saturn in 2',
@@ -688,12 +717,12 @@ check(
   const groups = [...LK_TRIPLES, ...LK_QUADS];
   const gkeys = new Set(groups.map((x) => [...x.planets].sort().join('-')));
   check(
-    'Groups: 59 threes numbered 1–59 and 14 fours, all different',
+    'Groups: 59 threes numbered 1–59 and 15 fours, all different',
     LK_TRIPLES.length === 59 &&
       LK_TRIPLES.every((x, i) => x.no === i + 1 && new Set(x.planets).size === 3) &&
-      LK_QUADS.length === 14 &&
+      LK_QUADS.length === 15 &&
       LK_QUADS.every((x) => new Set(x.planets).size === 4) &&
-      gkeys.size === 73,
+      gkeys.size === 74,
   );
   const gTexts = [
     ...groups.flatMap((x) => x.lines.map((y) => y.text)),
@@ -739,6 +768,13 @@ check(
     'Groups: Jupiter+Sun+Venus+Mercury in 3 needs house 11 empty',
     at({ Ju: 3, Su: 3, Ve: 3, Me: 3 }, 3)[0].planets.length === 4 &&
       at({ Ju: 3, Su: 3, Ve: 3, Me: 3, Ma: 11 }, 3)[0].planets.length === 3,
+  );
+  const four8 = { Su: 8, Mo: 8, Ma: 8, Sa: 8, Ra: 5, Ke: 11 };
+  check(
+    'Groups: Sun+Moon+Mars+Saturn has no special effect in 8; house 9 reads the threes',
+    at(four8, 8)
+      .map((x) => x.planets.length)
+      .join() === '4' && at({ Su: 9, Mo: 9, Ma: 9, Sa: 9 }, 9).every((x) => x.planets.length === 3),
   );
   const named = { Sa: 4, Ju: 4, Su: 4, Ve: 4, Me: 4 };
   check(

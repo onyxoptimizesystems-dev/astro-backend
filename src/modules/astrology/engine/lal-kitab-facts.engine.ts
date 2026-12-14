@@ -10,6 +10,7 @@ import {
   LK_PLANET_NAMES,
   LK_PLANETS,
   LK_RIN_PITRI,
+  LK_RIN_PITRI_MERCURY,
   LK_STRENGTH,
 } from '../constants';
 import type { LkFortune, LkNote, LkPlanet, LkRinPitri } from '../interfaces/lal-kitab.interface';
@@ -271,14 +272,22 @@ export function emptyHouseRules(p: LkPlacement): LkNote[] {
   return out;
 }
 
+/** Both kinds of rin pitri (AS p33–35); one entry per planet and root house. */
 export function rinPitri(p: LkPlacement): LkRinPitri[] {
   const out: LkRinPitri[] = [];
-  for (const r of LK_RIN_PITRI.filter((x) => !x.outside.includes(p[x.planet])))
-    for (const h of r.houses) {
-      const by = occupants(p, h).filter((o) => r.by.includes(o));
+  for (const r of LK_RIN_PITRI) {
+    const mercury = p[r.planet] === 9 ? (LK_RIN_PITRI_MERCURY[r.planet] ?? []) : [];
+    const outside = !r.outside.includes(p[r.planet]);
+    for (const h of new Set([...r.houses, ...mercury])) {
+      const by = occupants(p, h).filter(
+        (o) =>
+          (outside && r.houses.includes(h) && r.by.includes(o)) ||
+          (o === 'Me' && mercury.includes(h)),
+      );
       if (by.length)
         out.push({ planet: r.planet, house: h, by, en: r.en, hi: r.hi, source: 'AS p33–35' });
     }
+  }
   return out;
 }
 

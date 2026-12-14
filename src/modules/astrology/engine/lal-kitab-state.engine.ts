@@ -198,14 +198,24 @@ export function planetStates(p: LkPlacement): LkPlanet[] {
   });
 }
 
-/** Planets sitting in each other's own-sign or pakka house (sathi, AS p12). */
+/**
+ * Planets that have swapped houses (sathi, AS p12): each sits in the other's own-sign or pakka
+ * house, or in its exalted or debilitated one. The last two do not count when both planets are
+ * already in a home of their own (Sun 1 with Saturn 7): nothing has been swapped there.
+ */
 export function sathi(p: LkPlacement): [GrahaCode, GrahaCode][] {
   const home = (g: GrahaCode, h: number) =>
     LK_PLANETS[g].own.includes(h) || LK_PLANETS[g].pakka.includes(h);
+  const sign = (g: GrahaCode, h: number) =>
+    home(g, h) || LK_PLANETS[g].uchch.includes(h) || LK_PLANETS[g].neech.includes(h);
+  const settled = (g: GrahaCode) => home(g, p[g]) || LK_PLANETS[g].uchch.includes(p[g]);
   const out: [GrahaCode, GrahaCode][] = [];
   GRAHA_ORDER.forEach((a, i) =>
     GRAHA_ORDER.slice(i + 1).forEach((b) => {
-      if (p[a] !== p[b] && home(b, p[a]) && home(a, p[b])) out.push([a, b]);
+      if (p[a] === p[b]) return;
+      const homes = home(b, p[a]) && home(a, p[b]);
+      const signs = sign(b, p[a]) && sign(a, p[b]) && !(settled(a) && settled(b));
+      if (homes || signs) out.push([a, b]);
     }),
   );
   return out;

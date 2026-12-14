@@ -3502,6 +3502,16 @@ export const LK_REMEDIES: LkRemedyGroup[] = [
     source: 'AS p325–336',
   },
   {
+    code: 'group-Ke-Mo-Su',
+    section: 'group',
+    planets: ['Ke', 'Mo', 'Su'],
+    house: null,
+    title: { en: 'Ketu + Moon + Sun', hi: 'केतु + चंद्र + सूर्य' },
+    en: [{ text: 'Durga puja and the Mercury remedy' }],
+    hi: [{ text: 'दुर्गा पूजा और बुध का उपाय' }],
+    source: 'AS p329',
+  },
+  {
     code: 'group-Me-Su-Ve',
     section: 'group',
     planets: ['Me', 'Su', 'Ve'],
